@@ -1,0 +1,46 @@
+# Secrets and local config (never commit)
+.env
+.env.*
+!.env.example
+*.local
+local.properties
+ios/Config/Secrets.xcconfig
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Node (brain, dashboard)
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Ditto local persistence directories
+ditto-*/
+*.ddb/
+brain/data/
+
+# Models and llama.cpp builds (downloaded by brain/setup.sh)
+brain/models/
+brain/vendor/
+*.gguf
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# iOS / Xcode
+ios/build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.dSYM.zip
