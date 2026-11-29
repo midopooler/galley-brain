@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Bluetooth / Wi-Fi Aware / LAN permissions are merged in from the Ditto SDK's own manifest
+         (docs/ditto-notes.md §4). We only add what the foreground service needs. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" tools:targetApi="upside_down_cake" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:targetApi="tiramisu" />
+
+    <application
+        android:name=".GalleyApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GalleyBrain">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Keeps this phone syncing and relaying for the mesh while the screen is off.
+             Started/stopped automatically by ditto.sync.start()/stop() (docs/ditto-notes.md §4). -->
+        <service
+            android:name="com.ditto.kotlin.transports.DefaultDittoForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice"
+            android:stopWithTask="true">
+            <meta-data android:name="notificationChannelName" android:value="Crew mesh" />
+            <meta-data android:name="notificationChannelId" android:value="galley_mesh" />
+            <meta-data android:name="smallIcon" android:resource="@drawable/ic_mesh_notification" />
+            <meta-data android:name="notificationTitle" android:value="Galley Brain mesh active" />
+            <meta-data android:name="notificationText" android:value="Syncing and relaying crew data with nearby devices" />
+            <meta-data android:name="notificationId" android:value="1001" />
+        </service>
+    </application>
+</manifest>
