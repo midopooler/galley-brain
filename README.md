@@ -4,9 +4,16 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 0 (research & plan).** No app code yet. See [`docs/plan.md`](docs/plan.md) for the architecture and roadmap, and [`docs/ditto-notes.md`](docs/ditto-notes.md) for the verified Ditto v5.2 API notes every line of code will trace back to.
+> **Status: Phase 1 (mesh skeleton) built; device testing in progress.** Android and iOS apps sync crew notes and questions offline and show a live mesh debug view. A Node "mesh probe" lets a laptop join the mesh. The brain (LLM + RAG) is Phase 2. See [`docs/plan.md`](docs/plan.md) and the verified Ditto v5.2 notes in [`docs/ditto-notes.md`](docs/ditto-notes.md).
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
+
+<p>
+  <img src="docs/images/android-notes.png" width="260" alt="Notes from an Android device and a Node peer, synced over the mesh">
+  <img src="docs/images/android-mesh.png" width="260" alt="Mesh debug screen: this device, transports, peers and links">
+</p>
+
+*Android app (emulator) syncing with a Node peer on a Mac. Device screenshots with Bluetooth links come after the Phase 1 field test.*
 
 ## What it will show
 
@@ -15,7 +22,7 @@ The airline, manuals and procedures in this project are **fictional and syntheti
 - Kill a device in the middle and watch the mesh **heal** on a live dashboard.
 - If the brain is out of reach, the question waits as **"Queued: will answer when the brain is in range"** and gets answered as soon as a path exists.
 
-## Architecture (planned)
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -25,23 +32,61 @@ flowchart LR
   P --> D["Mesh dashboard<br/>(live presence graph)"]
 ```
 
-| Part | Stack |
-| - | - |
-| `android/` | Kotlin 2.3, Jetpack Compose, Ditto Kotlin SDK 5.2.0 |
-| `ios/` | SwiftUI, Ditto Swift SDK 5.2.0 (SwiftPM) |
-| `brain/` | Node 26 LTS + TypeScript, Ditto JS SDK 5.2.0, llama.cpp `llama-server`, Qwen2.5-1.5B-Instruct, bge-small-en-v1.5 |
-| `dashboard/` | Static web page, WebSocket feed of the Pi's Ditto presence graph |
-| `manuals/` | Synthetic crew manuals (markdown) |
+| Part | Stack | State |
+| - | - | - |
+| [`android/`](android) | Kotlin 2.3, Jetpack Compose, Ditto Kotlin SDK 5.2.0 | ✅ Phase 1 |
+| [`ios/`](ios) | SwiftUI (Swift 6), Ditto Swift SDK 5.2.0 via SwiftPM | ✅ Phase 1 (needs Xcode 26.2+ to deploy) |
+| [`brain/`](brain) | Node + TypeScript, Ditto JS SDK 5.2.0; mesh probe now, llama.cpp + RAG in Phase 2 | 🟡 probe only |
+| `dashboard/` | Live presence graph | Phase 3 |
+| `manuals/` | Synthetic crew manuals | Phase 2 |
+
+**How the data moves:** every device subscribes to `notes`, `questions` and `answers` (Ditto only relays documents a device itself subscribes to, so this is what makes multi-hop work). Collections are scoped to `SmallPeersOnly`, so nothing is copied to the cloud: anything you see on another device came over the mesh. Details in [`docs/plan.md`](docs/plan.md) §3.
+
+## Run it
+
+You need a free [Ditto Portal](https://portal.ditto.live) database. Copy `.env.example` to `.env` and fill in the Database ID, URL and development token from the database's **Connect → SDK** and **Access → Authentication** pages.
+
+**Mesh probe (any Mac/Linux with Node 22.18+)**
+```bash
+cd brain && npm install && npm run probe -- --name "Mac galley"
+```
+Commands: `note <text>`, `ask <text>`, `peers`, `notes`, `quit`. Use `--transports ble` to force Bluetooth only.
+
+**Android** (Android Studio Meerkat or newer, phone with USB debugging on)
+```bash
+cd android && ./gradlew installDebug
+```
+
+**iOS** (Xcode 26.2+)
+```bash
+./scripts/ios-secrets.sh && open ios/GalleyBrain.xcodeproj
+```
+
+Each device must open the app **once with internet** (development-token sign-in). After that it syncs offline for about 3 days. Full device test steps: [`docs/phase1-testing.md`](docs/phase1-testing.md).
+
+**Tests**
+```bash
+cd brain && npm test && npm run typecheck
+cd android && ./gradlew testDebugUnitTest
+```
+The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 
 ## Roadmap
 
 | Phase | Goal | State |
 | - | - | - |
-| 0 | Research + plan | ✅ done |
-| 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | next |
-| 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | |
+| 0 | Research + plan | ✅ |
+| 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ built · 🟡 device test |
+| 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | next |
 | 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | |
 | 4 | Ditto agent skill (`skills/ditto/`) | |
+
+## Limitations (so far)
+
+- **Sign-in needs internet once per device.** We use Ditto's development mode, which signs in through Ditto Server once and then works offline for about 3 days. A truly air-gapped setup needs a Ditto offline license token (supported in config as `smallPeersOnly`).
+- Development mode gives every device full read/write access to the database. That's fine for synthetic demo data, not for production.
+- The development token is compiled into the demo apps. Don't publish these builds.
+- iOS restricts Bluetooth for background apps; keep the app in the foreground on relay iPhones.
 
 ## Licenses
 
@@ -49,8 +94,8 @@ flowchart LR
 | - | - |
 | This repository's code and synthetic manuals | MIT ([LICENSE](LICENSE)) |
 | Ditto SDKs (Swift, Kotlin, JS) | Ditto Binary License (proprietary; a Ditto account is required) |
-| llama.cpp | MIT |
-| Qwen2.5-1.5B-Instruct / 0.5B-Instruct (GGUF) | Apache-2.0 |
-| bge-small-en-v1.5 (GGUF) | MIT |
+| llama.cpp (Phase 2) | MIT |
+| Qwen2.5-1.5B-Instruct / 0.5B-Instruct GGUF (Phase 2) | Apache-2.0 |
+| bge-small-en-v1.5 GGUF (Phase 2) | MIT |
 
 This is an independent community project. It isn't affiliated with or endorsed by DittoLive Incorporated.

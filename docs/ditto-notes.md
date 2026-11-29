@@ -293,6 +293,22 @@ The docs index has no vector, embedding or similarity search features (searched 
 | 7 | JS docs show both `new DittoConfig(id, connect)` and `new DittoConfig({databaseID, connect})` | Both overloads exist | options object |
 | 8 | (not in the pages we read) | **Ditto's core reads every environment variable starting with `DITTO_` as a system parameter.** At init it logs `The Ditto environment variable database_id is set, but it is not a known system parameter…` for each unknown one. | Never name app config `DITTO_*`. Ours uses `GALLEY_DITTO_*`. |
 
+## 16a. Verified while building Phase 1 (2026-11-30)
+
+Things we ran, not just read:
+
+| What | Result |
+| - | - |
+| Two Node peers on one Mac, LAN only, `SmallPeersOnly` sync scopes | Each saw the other as `AccessPoint` within ~2 s; a note inserted on one appeared on the other in ~1 s. |
+| Android app (emulator, API 35, Apple silicon) ↔ Node peer on the host Mac | Notes and questions synced both ways. **The emulator formed a LAN (`AccessPoint`) link to the Mac**, although the compatibility table lists emulators as WebSocket-only. Treat this as an observation, not a guarantee. |
+| Kotlin `store.observe(query) { result -> … }` | Returns `Flow<T>`; decoding `item.jsonString()` with kotlinx.serialization works for docs written by Node. |
+| Kotlin `DittoPeer.peerMetadata` | A `DittoJsonSerializable.ObjectValue` that is also a `Map<String, DittoJsonSerializable>`; read values with `.stringOrNull`. `DittoPeerOs` names are `Ios`, `Android`, `Linux`, `MacOS`, … |
+| Kotlin foreground service | `DittoForegroundService` start is declared `@Throws(SecurityException, ForegroundServiceStartNotAllowedException)`, so we **start sync only after the permission prompt**. |
+| Swift query items | Expose `jsonData()` (Kotlin: `jsonString()`). Swift 6 strict mode compiles cleanly when Ditto callbacks are `@Sendable` closures that hop to the main actor with plain values. `presence.observe` and `auth.observeStatus` take non-`@Sendable` closures, so mark them `@Sendable` explicitly. |
+| Xcode 16.4 (Swift 6.1.2) vs DittoSwift 5.2.0 (built with Swift 6.2.4) | Typechecking against the module interface works, but Ditto requires Xcode 26.2+, and deploying to iOS 26 devices needs Xcode 26 anyway. |
+| JS `store.execute(query, args)` typing | TypeScript `interface` types aren't assignable to `DQLQueryArguments`; use `type` aliases for document shapes. |
+| Node startup | The SDK prints a cosmetic `some trace filter directives would enable traces that are disabled statically` warning even with `RUST_LOG` unset. |
+
 ## 16. Open questions (Ditto-specific)
 
 1. Can we get an **offline license token** for a portfolio/demo database? (Portal → Connect tab, or Ditto support/DevRel.) It decides between Mode A and Mode B.

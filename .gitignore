@@ -4,7 +4,7 @@
 !.env.example
 *.local
 local.properties
-ios/Config/Secrets.xcconfig
+ios/GalleyBrain/Config/Secrets.xcconfig
 
 # OS / editors
 .DS_Store
@@ -44,3 +44,6 @@ xcuserdata/
 *.xcuserstate
 *.ipa
 *.dSYM.zip
+
+# Kotlin 2.x build state
+android/.kotlin/
