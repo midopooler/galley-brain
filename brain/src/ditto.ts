@@ -1,0 +1,114 @@
+// Opens a Ditto 5.2 instance for Galley Brain. Every call here traces to docs/ditto-notes.md:
+//   init/open/auth/license  §3, §4    sync scopes + subscriptions  §6
+//   presence metadata       §7        transports                   §8
+import { Authenticator, Ditto, DittoConfig, Logger, init } from '@dittolive/ditto'
+import type { GalleyConfig } from './config.ts'
+
+/** Collections every Galley Brain peer subscribes to. All peers must subscribe so they can relay (multi-hop rule, §6). */
+export const COLLECTIONS = ['notes', 'questions', 'answers'] as const
+
+export type Role = 'crew' | 'brain' | 'probe'
+
+/** Peer metadata is sent in every handshake, so keys are 1 letter (§7). */
+export interface PeerMeta {
+  r: Role
+  n: string
+  z?: string
+  p: 'android' | 'ios' | 'node'
+}
+
+export interface OpenOptions {
+  cfg: GalleyConfig
+  deviceName: string
+  meta: PeerMeta
+  persistenceDirectory: string
+  logLevel?: 'Error' | 'Warning' | 'Info' | 'Debug'
+  /** Which peer-to-peer transports to enable. Default: all that the platform supports (§8). */
+  transports?: { ble: boolean; lan: boolean; awdl: boolean }
+}
+
+export async function openDitto(o: OpenOptions): Promise<Ditto> {
+  await init()
+  Logger.minimumLogLevel = o.logLevel ?? 'Warning'
+
+  const connect =
+    o.cfg.mode === 'server'
+      ? ({ mode: 'server', url: o.cfg.serverUrl } as const)
+      : ({ mode: 'smallPeersOnly', privateKey: o.cfg.sharedKey } as const)
+  const ditto = await Ditto.open(
+    new DittoConfig({ databaseID: o.cfg.databaseId, connect, persistenceDirectory: o.persistenceDirectory }),
+  )
+
+  if (o.cfg.mode === 'server') {
+    // Required before sync.start() in server mode; first call happens immediately on a fresh store (§3).
+    await ditto.auth.setExpirationHandler(async (d) => {
+      const r = await d.auth.login(o.cfg.developmentToken, Authenticator.DEVELOPMENT_PROVIDER)
+      if (r.error) console.error(`[ditto] login failed: ${r.error.message}`)
+    })
+  } else {
+    ditto.setOfflineOnlyLicenseToken(o.cfg.offlineLicenseToken)
+  }
+
+  ditto.deviceName = o.deviceName
+  await ditto.presence.setPeerMetadata({ ...o.meta })
+
+  if (o.transports) {
+    const t = o.transports
+    ditto.updateTransportConfig((c) => {
+      c.peerToPeer.bluetoothLE.isEnabled = t.ble
+      c.peerToPeer.lan.isEnabled = t.lan
+      c.peerToPeer.awdl.isEnabled = t.awdl
+    })
+  }
+
+  // Must run before sync.start() and on every launch: scopes reset when Ditto closes (§6).
+  if (o.cfg.meshOnly) {
+    const syncScopes = Object.fromEntries(COLLECTIONS.map((c) => [c, 'SmallPeersOnly']))
+    await ditto.store.execute('ALTER SYSTEM SET USER_COLLECTION_SYNC_SCOPES = :syncScopes', { syncScopes })
+  }
+  for (const c of COLLECTIONS) ditto.sync.registerSubscription(`SELECT * FROM ${c}`)
+
+  ditto.sync.start()
+  return ditto
+}
+
+export type Author = {
+  name: string
+  deviceName: string
+  platform: PeerMeta['p']
+}
+
+export type Note = {
+  _id: string
+  body: string
+  kind: 'incident' | 'handover' | 'info'
+  zone: string
+  createdAt: number
+  author: Author
+}
+
+export type Question = {
+  _id: string
+  text: string
+  zone: string
+  seat: string
+  createdAt: number
+  status: 'pending' | 'answering' | 'answered' | 'failed'
+  askedBy: Author
+  claims: Record<string, number>
+}
+
+export async function insertNote(ditto: Ditto, n: Omit<Note, '_id' | 'createdAt'>): Promise<Note> {
+  const note: Note = { _id: crypto.randomUUID(), createdAt: Date.now(), ...n }
+  await ditto.store.execute('INSERT INTO notes DOCUMENTS (:note) ON ID CONFLICT DO NOTHING', { note })
+  return note
+}
+
+export async function insertQuestion(
+  ditto: Ditto,
+  q: Pick<Question, 'text' | 'zone' | 'seat' | 'askedBy'>,
+): Promise<Question> {
+  const question: Question = { _id: crypto.randomUUID(), createdAt: Date.now(), status: 'pending', claims: {}, ...q }
+  await ditto.store.execute('INSERT INTO questions DOCUMENTS (:question) ON ID CONFLICT DO NOTHING', { question })
+  return question
+}
