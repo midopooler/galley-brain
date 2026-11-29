@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Galley Brain</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>GalleyDittoConnectMode</key>
+	<string>$(GALLEY_DITTO_CONNECT_MODE)</string>
+	<key>GalleyDittoDatabaseID</key>
+	<string>$(GALLEY_DITTO_DATABASE_ID)</string>
+	<key>GalleyDittoDevelopmentToken</key>
+	<string>$(GALLEY_DITTO_DEVELOPMENT_TOKEN)</string>
+	<key>GalleyDittoOfflineLicenseToken</key>
+	<string>$(GALLEY_DITTO_OFFLINE_LICENSE_TOKEN)</string>
+	<key>GalleyDittoServerURL</key>
+	<string>$(GALLEY_DITTO_SERVER_URL)</string>
+	<key>GalleyDittoSharedKey</key>
+	<string>$(GALLEY_DITTO_SHARED_KEY)</string>
+	<key>GalleyMeshOnly</key>
+	<string>$(GALLEY_MESH_ONLY)</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Galley Brain uses Bluetooth to sync crew notes and questions with nearby crew devices when there is no internet.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>Galley Brain uses Bluetooth to sync crew notes and questions with nearby crew devices when there is no internet.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_http-alt._tcp.</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Galley Brain uses the local network and peer-to-peer Wi-Fi to sync with nearby crew devices.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+</dict>
+</plist>

@@ -1,0 +1,496 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		30E507F889CD1918C3329964 /* NotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7EC929E33D2DF3DB6A88B4F /* NotesView.swift */; };
+		356451262BB4D155E125300B /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05DF56D6FF923828E24D81F /* Models.swift */; };
+		3ADF155BEE55B620B97D18FC /* DittoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = BA46B0507C51ADAFF9648438 /* DittoSwift */; };
+		4E883CD28CFE4DEC6229F1C4 /* MeshStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DF508DC50BFD196F6DFBC56 /* MeshStore.swift */; };
+		58BFCEA45D6141B020E7943A /* MeshTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF19AF8844BAA60978AA5B76 /* MeshTopology.swift */; };
+		70D7B704632420A3D9A5A1F7 /* MeshTopology.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF19AF8844BAA60978AA5B76 /* MeshTopology.swift */; };
+		72062375F05D72DA6CE1357D /* GalleyConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCDA4B26DC50538171B47E28 /* GalleyConfig.swift */; };
+		7945BF666C0031FA4220FBF1 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B05DF56D6FF923828E24D81F /* Models.swift */; };
+		A8EF88818670206CC18F1160 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D157C11ED86C293B04C977 /* RootView.swift */; };
+		BEDC9FAB92CA9502719049DF /* MeshTopologyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E45C75BC44B79B819B1518 /* MeshTopologyTests.swift */; };
+		CCFA5362EC604ABF250A6DC4 /* MeshView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33976AD14A8F8B83B5FFC54 /* MeshView.swift */; };
+		D01D439633B878494A1F2846 /* AskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4516E96F64678355790114DC /* AskView.swift */; };
+		D3CE18B8105A77ACA9912CD2 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40527423041F550F6C28F22 /* Theme.swift */; };
+		DCDE411AC2FDDACE492475E9 /* ModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD2F7EDE6EF12E028D46655 /* ModelsTests.swift */; };
+		F42C0B227D1A57F97035B94D /* GalleyBrainApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 467356C60F9455C495FA96B7 /* GalleyBrainApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		3DF508DC50BFD196F6DFBC56 /* MeshStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeshStore.swift; sourceTree = "<group>"; };
+		4516E96F64678355790114DC /* AskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskView.swift; sourceTree = "<group>"; };
+		467356C60F9455C495FA96B7 /* GalleyBrainApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleyBrainApp.swift; sourceTree = "<group>"; };
+		56D157C11ED86C293B04C977 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		5BD2F7EDE6EF12E028D46655 /* ModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsTests.swift; sourceTree = "<group>"; };
+		729008187844DE0439C10192 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		A33976AD14A8F8B83B5FFC54 /* MeshView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeshView.swift; sourceTree = "<group>"; };
+		B05DF56D6FF923828E24D81F /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		BCDA4B26DC50538171B47E28 /* GalleyConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleyConfig.swift; sourceTree = "<group>"; };
+		BF19AF8844BAA60978AA5B76 /* MeshTopology.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeshTopology.swift; sourceTree = "<group>"; };
+		C0DC9D3FD99371EBC480AA62 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D0E45C75BC44B79B819B1518 /* MeshTopologyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeshTopologyTests.swift; sourceTree = "<group>"; };
+		D1489CFCB0F926BA10C1044C /* GalleyBrainTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GalleyBrainTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7EC929E33D2DF3DB6A88B4F /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
+		DCF2E593C7E5582939CEF863 /* GalleyBrain.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GalleyBrain.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F40527423041F550F6C28F22 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		12467AAC121D7AF0319A29FA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3ADF155BEE55B620B97D18FC /* DittoSwift in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		02202C104F1FA3EA492EFBC8 /* Mesh */ = {
+			isa = PBXGroup;
+			children = (
+				BF19AF8844BAA60978AA5B76 /* MeshTopology.swift */,
+			);
+			path = Mesh;
+			sourceTree = "<group>";
+		};
+		072C1AD0C54B8D09A15F3998 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				729008187844DE0439C10192 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		2D919E0F7A6F4B25F9327821 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				4516E96F64678355790114DC /* AskView.swift */,
+				A33976AD14A8F8B83B5FFC54 /* MeshView.swift */,
+				D7EC929E33D2DF3DB6A88B4F /* NotesView.swift */,
+				56D157C11ED86C293B04C977 /* RootView.swift */,
+				F40527423041F550F6C28F22 /* Theme.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		428885BE83BFDB842E6E22CD /* Ditto */ = {
+			isa = PBXGroup;
+			children = (
+				BCDA4B26DC50538171B47E28 /* GalleyConfig.swift */,
+				3DF508DC50BFD196F6DFBC56 /* MeshStore.swift */,
+			);
+			path = Ditto;
+			sourceTree = "<group>";
+		};
+		5A029802C85819BCC077F6B9 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B05DF56D6FF923828E24D81F /* Models.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		6E9D9EAD6CE586BB3E5F9289 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DCF2E593C7E5582939CEF863 /* GalleyBrain.app */,
+				D1489CFCB0F926BA10C1044C /* GalleyBrainTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7E290D467A112B6257C8826E /* GalleyBrainTests */ = {
+			isa = PBXGroup;
+			children = (
+				D0E45C75BC44B79B819B1518 /* MeshTopologyTests.swift */,
+				5BD2F7EDE6EF12E028D46655 /* ModelsTests.swift */,
+			);
+			path = GalleyBrainTests;
+			sourceTree = "<group>";
+		};
+		AF36309496094D311F680F6E = {
+			isa = PBXGroup;
+			children = (
+				FFC2BAECB4746BFE6618F2E1 /* GalleyBrain */,
+				7E290D467A112B6257C8826E /* GalleyBrainTests */,
+				6E9D9EAD6CE586BB3E5F9289 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FFC2BAECB4746BFE6618F2E1 /* GalleyBrain */ = {
+			isa = PBXGroup;
+			children = (
+				467356C60F9455C495FA96B7 /* GalleyBrainApp.swift */,
+				C0DC9D3FD99371EBC480AA62 /* Info.plist */,
+				072C1AD0C54B8D09A15F3998 /* Config */,
+				428885BE83BFDB842E6E22CD /* Ditto */,
+				02202C104F1FA3EA492EFBC8 /* Mesh */,
+				5A029802C85819BCC077F6B9 /* Models */,
+				2D919E0F7A6F4B25F9327821 /* Views */,
+			);
+			path = GalleyBrain;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		031FA1FAEDCCFA21A32C37F8 /* GalleyBrainTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A4BA029DC1E0538D3ED42538 /* Build configuration list for PBXNativeTarget "GalleyBrainTests" */;
+			buildPhases = (
+				2CFEBB217601761B51699B32 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GalleyBrainTests;
+			packageProductDependencies = (
+			);
+			productName = GalleyBrainTests;
+			productReference = D1489CFCB0F926BA10C1044C /* GalleyBrainTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		43CE08F00C08D8869472F472 /* GalleyBrain */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 43E9CAFD4627489F5B956737 /* Build configuration list for PBXNativeTarget "GalleyBrain" */;
+			buildPhases = (
+				0F8C2B1932B17458E61EFF57 /* Sources */,
+				12467AAC121D7AF0319A29FA /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GalleyBrain;
+			packageProductDependencies = (
+				BA46B0507C51ADAFF9648438 /* DittoSwift */,
+			);
+			productName = GalleyBrain;
+			productReference = DCF2E593C7E5582939CEF863 /* GalleyBrain.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F57CEDE451DEDF90244843A5 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					43CE08F00C08D8869472F472 = {
+						DevelopmentTeam = "$(GALLEY_DEVELOPMENT_TEAM)";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 80DB47D6D9808A7B005514E5 /* Build configuration list for PBXProject "GalleyBrain" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AF36309496094D311F680F6E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1DB2934FB1726C6B7F22EB40 /* XCRemoteSwiftPackageReference "DittoSwiftPackage" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 6E9D9EAD6CE586BB3E5F9289 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				43CE08F00C08D8869472F472 /* GalleyBrain */,
+				031FA1FAEDCCFA21A32C37F8 /* GalleyBrainTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0F8C2B1932B17458E61EFF57 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D01D439633B878494A1F2846 /* AskView.swift in Sources */,
+				F42C0B227D1A57F97035B94D /* GalleyBrainApp.swift in Sources */,
+				72062375F05D72DA6CE1357D /* GalleyConfig.swift in Sources */,
+				4E883CD28CFE4DEC6229F1C4 /* MeshStore.swift in Sources */,
+				70D7B704632420A3D9A5A1F7 /* MeshTopology.swift in Sources */,
+				CCFA5362EC604ABF250A6DC4 /* MeshView.swift in Sources */,
+				7945BF666C0031FA4220FBF1 /* Models.swift in Sources */,
+				30E507F889CD1918C3329964 /* NotesView.swift in Sources */,
+				A8EF88818670206CC18F1160 /* RootView.swift in Sources */,
+				D3CE18B8105A77ACA9912CD2 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2CFEBB217601761B51699B32 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58BFCEA45D6141B020E7943A /* MeshTopology.swift in Sources */,
+				BEDC9FAB92CA9502719049DF /* MeshTopologyTests.swift in Sources */,
+				356451262BB4D155E125300B /* Models.swift in Sources */,
+				DCDE411AC2FDDACE492475E9 /* ModelsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		3D4E8CBEE40F564BC388E578 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 729008187844DE0439C10192 /* Base.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = GalleyBrain/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.galleybrain.crew;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5240B6AF0F81E4A5BF2B1713 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 729008187844DE0439C10192 /* Base.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = GalleyBrain/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.galleybrain.crew;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6276BEAA6B0A6A2DA64951A3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		890CEC3E76B4E4C019A3DE13 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.galleybrain.crew.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8B54FC109D0B273F354C42FF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		9D165A40BD7B0057A753EC1C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.galleybrain.crew.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		43E9CAFD4627489F5B956737 /* Build configuration list for PBXNativeTarget "GalleyBrain" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D4E8CBEE40F564BC388E578 /* Debug */,
+				5240B6AF0F81E4A5BF2B1713 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		80DB47D6D9808A7B005514E5 /* Build configuration list for PBXProject "GalleyBrain" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6276BEAA6B0A6A2DA64951A3 /* Debug */,
+				8B54FC109D0B273F354C42FF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A4BA029DC1E0538D3ED42538 /* Build configuration list for PBXNativeTarget "GalleyBrainTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				890CEC3E76B4E4C019A3DE13 /* Debug */,
+				9D165A40BD7B0057A753EC1C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1DB2934FB1726C6B7F22EB40 /* XCRemoteSwiftPackageReference "DittoSwiftPackage" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getditto/DittoSwiftPackage";
+			requirement = {
+				kind = exactVersion;
+				version = 5.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BA46B0507C51ADAFF9648438 /* DittoSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1DB2934FB1726C6B7F22EB40 /* XCRemoteSwiftPackageReference "DittoSwiftPackage" */;
+			productName = DittoSwift;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = F57CEDE451DEDF90244843A5 /* Project object */;
+}

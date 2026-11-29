@@ -1,0 +1,8 @@
+// Shared build settings for the GalleyBrain app target.
+// Secrets.xcconfig is generated from the repo-root .env by scripts/ios-secrets.sh and is gitignored.
+// The `?` makes the include optional: without it the app builds but shows a "fill in .env" screen.
+#include? "Secrets.xcconfig"
+
+GALLEY_DITTO_CONNECT_MODE = $(GALLEY_DITTO_CONNECT_MODE_FROM_ENV:default=server)
+GALLEY_MESH_ONLY = $(GALLEY_MESH_ONLY_FROM_ENV:default=true)
+DEVELOPMENT_TEAM = $(GALLEY_DEVELOPMENT_TEAM)
