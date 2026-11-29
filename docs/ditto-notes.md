@@ -86,7 +86,9 @@ Facts:
 
 1. **`smallPeersOnly` can't sync until it's activated with an offline license token.** From [js-types] `setOfflineOnlyLicenseToken`: *"You cannot initiate sync with `Ditto` before you have activated it. The offline license token is only valid for the `smallPeersOnly` mode."* Error codes include `activation/not-activated` and `activation/license-token-expired`.
 2. Offline license tokens are "generally issued by Ditto personnel to customers with a production agreement". When issued, they appear on the Portal **Connect** tab and need the *Access offline-only licenses* role permission. They expire after **30 days by default**. [docs: Getting SDK connection details](https://docs.ditto.live/cloud/portal/getting-sdk-connection-details)
-3. Server/development mode: *"Server authenticated applications must connect to Ditto Server first before going offline."* After login, *"client re-authentication does not occur until the device's local certificate expires"*. The example log shows `refreshing token in 302399 seconds` (about 3.5 days). **The actual certificate lifetime in development mode isn't documented; we have to measure it.** [docs: Troubleshooting](https://docs.ditto.live/sdk/latest/deployment/troubleshooting)
+3. Server/development mode: *"Server authenticated applications must connect to Ditto Server first before going offline."* After login, *"client re-authentication does not occur until the device's local certificate expires"*. [docs: Troubleshooting](https://docs.ditto.live/sdk/latest/deployment/troubleshooting)
+   - **Measured 2026-11-29** (Node SDK 5.2.0 on macOS, galley-brain database, development token): first login and WebSocket connection took **4.0 s**. The SDK then logged `notifying login provider in 259186 seconds` and `Requesting refresh of X.509 cert in 259132 seconds`, i.e. **about 3.0 days**. That's when the SDK *tries to refresh*; the certificate itself may last longer, which we haven't measured. Working rule: **every device must come online (the "gate") at least once every 3 days.**
+   - On a fresh store the expiration handler fires right away with `secondsRemaining = 0`; that first call is the login.
 4. In development mode *"all devices share the same certificate"*, with no per-device identity or permissions. Shared key mode is also all-or-nothing access. Both are fine for a demo with synthetic data. [docs: FAQ](https://docs.ditto.live/home/faq)
 5. `smallPeersOnly` with `privateKey: null` means **no transport encryption** ([js-types] `DittoConfigConnectSmallPeersOnly`). Always pass a shared key.
 6. Shared keys are generated with `ditto-authtool generate-shared-key` or `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -outform pem | openssl pkcs8 -topk8 -nocrypt -outform der | base64` (on macOS, drop `-w 0`). [docs: Auth & authorization](https://docs.ditto.live/key-concepts/authentication-and-authorization)
@@ -287,13 +289,14 @@ The docs index has no vector, embedding or similarity search features (searched 
 | 3 | Transports page: "Some inline examples still show v4-era constructors" | v5 `DittoConfig` | §4 snippets |
 | 4 | "Online Playground" in older pages | Renamed **development mode** / `DittoAuthenticationProvider.development` | development |
 | 5 | Kotlin presence snippet uses `peerMetadata = mapOf(...).toDittoJson()` | `peerMetadata: DittoJsonSerializable.ObjectValue`, plus convenience `setPeerMetadata(Map)` | `setPeerMetadata(Map)` |
-| 6 | Development-mode certificate lifetime | Not documented | **Measure** |
+| 6 | Development-mode certificate lifetime | Not documented | **Measured: refresh scheduled ~3.0 days after login** (§3) |
 | 7 | JS docs show both `new DittoConfig(id, connect)` and `new DittoConfig({databaseID, connect})` | Both overloads exist | options object |
+| 8 | (not in the pages we read) | **Ditto's core reads every environment variable starting with `DITTO_` as a system parameter.** At init it logs `The Ditto environment variable database_id is set, but it is not a known system parameter…` for each unknown one. | Never name app config `DITTO_*`. Ours uses `GALLEY_DITTO_*`. |
 
 ## 16. Open questions (Ditto-specific)
 
 1. Can we get an **offline license token** for a portfolio/demo database? (Portal → Connect tab, or Ditto support/DevRel.) It decides between Mode A and Mode B.
-2. How long is the development-mode certificate valid? (We'll log `refreshing token in …` on first login.)
+2. ~~How long is the development-mode certificate valid?~~ Refresh is scheduled ~3.0 days after login (measured, §3). Still unknown: how long a device keeps syncing P2P *after* a missed refresh.
 3. Does `connectionRequestHandler` deny reliably stop multi-hop *routing* through a denied pair, or only the direct link? (Expected: only the direct link. Verify with the dashboard.)
 4. Node SDK on **Raspberry Pi OS (Debian)** rather than Ubuntu: officially "Ubuntu 22.04+", with the Pi listed as a device. Verify `ditto.linux-arm64.node` loads (glibc ≥ 2.35 should be enough).
 5. Does BLE between the Pi (BlueZ) and Android/iOS hold up through `sync.stop()`/`start()` churn and app backgrounding? (Field test.)
