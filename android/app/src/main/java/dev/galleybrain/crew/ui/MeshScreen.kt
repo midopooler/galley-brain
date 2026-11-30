@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.galleybrain.crew.ditto.MeshRepository
@@ -44,7 +45,7 @@ fun MeshScreen(mesh: MeshRepository) {
                     Line("Signed in", if (authenticated) "yes (certificate cached)" else "no, needs internet once")
                     Line("Ditto Server", if (me?.connectedToServer == true) "connected" else "not connected")
                 }
-                Line("Cloud copy", if (cfg.meshOnly) "off (collections are SmallPeersOnly)" else "on")
+                Line("Cloud upload", if (cfg.meshOnly) "off (SmallPeersOnly)" else "on")
             }
         }
         item {
@@ -113,9 +114,15 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Line(label: String, value: String, mono: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = if (mono) FontFamily.Monospace else null)
+        Text(
+            value,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            style = MaterialTheme.typography.bodyMedium,
+            fontFamily = if (mono) FontFamily.Monospace else null,
+        )
     }
 }
 

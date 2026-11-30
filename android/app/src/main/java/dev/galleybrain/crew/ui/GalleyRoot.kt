@@ -13,7 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.StickyNote2
+import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -82,7 +82,7 @@ fun GalleyRoot(mesh: MeshRepository, onProfileReady: () -> Unit) {
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
                     listOf(
-                        Triple("Notes", Icons.Outlined.StickyNote2, 0),
+                        Triple("Notes", Icons.AutoMirrored.Outlined.StickyNote2, 0),
                         Triple("Ask", Icons.Outlined.ChatBubbleOutline, 1),
                         Triple("Mesh", Icons.Outlined.Hub, 2),
                     ).forEach { (label, icon, i) ->

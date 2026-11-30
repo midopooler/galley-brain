@@ -1,7 +1,8 @@
-# Versions follow Ditto's own Android quickstart (getditto/quickstart, android-kotlin), which is
-# tested with Ditto 5.2.0: AGP 8.9.3 + Kotlin 2.3.20 + Gradle 8.11.1 + compileSdk 36.
+# Started from Ditto's own Android quickstart combo (AGP 8.9.3 + Kotlin 2.3.20 + Gradle 8.11.1,
+# compileSdk 36). Moved to AGP 8.13.2 + Gradle 8.13 by Android Studio 2026.2's upgrade assistant;
+# verified building and running on a Pixel 9a with Ditto 5.2.0 (2026-11-30).
 [versions]
-agp = "8.9.3"
+agp = "8.13.2"
 kotlin = "2.3.20"
 ditto = "5.2.0"
 coreKtx = "1.18.0"
