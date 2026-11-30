@@ -1,6 +1,6 @@
 // Mesh probe: joins the Galley Brain mesh from a laptop or the Pi, prints peers/transports,
 // tails notes and questions, and lets you post notes/questions from the terminal.
-// Usage: npm run probe -- [--name "Mac probe"] [--zone galley] [--transports ble,lan,awdl] [--verbose]
+// Usage: npm run probe -- [--name "Mac probe"] [--zone galley] [--transports ble,lan,awdl] [--offline] [--verbose]
 import { Ditto } from '@dittolive/ditto'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -17,6 +17,8 @@ const { values: args } = parseArgs({
     zone: { type: 'string', default: 'galley' },
     // Comma list of peer-to-peer transports to enable: ble, lan, awdl (macOS only). Default: all.
     transports: { type: 'string', default: 'ble,lan,awdl' },
+    // Act like a device in airplane mode: never talk to Ditto Server (needs an earlier online sign-in).
+    offline: { type: 'boolean', default: false },
     verbose: { type: 'boolean', default: false },
   },
 })
@@ -39,6 +41,7 @@ const ditto = await openDitto({
   persistenceDirectory,
   logLevel: args.verbose ? 'Debug' : 'Warning',
   transports: { ble: wanted.has('ble'), lan: wanted.has('lan'), awdl: wanted.has('awdl') },
+  offline: args.offline,
 })
 
 const me = { name: args.name!, deviceName: ditto.deviceName, platform: 'node' as const }
@@ -56,7 +59,7 @@ function printPeers(v: MeshView) {
   for (const p of v.peers) {
     const path =
       p.hops === null ? 'no path' : p.hops === 1 ? p.direct.map((t) => TRANSPORT_LABEL[t] ?? t).join(' + ') : `${p.hops} hops via ${v.peers.find((x) => x.peerKey === p.via)?.name ?? short(p.via ?? '')}`
-    console.log(`  ${p.name.padEnd(18)} ${`${p.role}/${p.os}`.padEnd(16)} ${path}`)
+    console.log(`  ${p.name.padEnd(18)} ${`${p.role}/${p.os}`.padEnd(16)} ${path.padEnd(28)} ${p.connectedToServer ? 'online (Ditto Server)' : 'offline'}`)
   }
 }
 let presenceTimer: NodeJS.Timeout | undefined

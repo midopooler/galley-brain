@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Card
@@ -43,6 +45,11 @@ fun AskScreen(mesh: MeshRepository) {
     var seat by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val brain = view?.nearestBrain
+    val listState = rememberLazyListState()
+    // Follow newly arrived questions while the user is at the top (see NotesScreen).
+    LaunchedEffect(questions.firstOrNull()?._id) {
+        if (listState.firstVisibleItemIndex <= 1) listState.animateScrollToItem(0)
+    }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         // The "queued until the brain is in range" state is a feature of the demo (docs/plan.md §4).
@@ -60,9 +67,9 @@ fun AskScreen(mesh: MeshRepository) {
         }
         LazyColumn(
             Modifier.weight(1f),
+            state = listState,
             contentPadding = PaddingValues(16.dp, 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            reverseLayout = false,
         ) {
             if (questions.isEmpty()) item {
                 Text("Ask the onboard brain anything in the crew manual. Questions sync to every crew device.", color = MaterialTheme.colorScheme.onSurfaceVariant)

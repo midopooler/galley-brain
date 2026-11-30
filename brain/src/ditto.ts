@@ -25,6 +25,12 @@ export interface OpenOptions {
   logLevel?: 'Error' | 'Warning' | 'Info' | 'Debug'
   /** Which peer-to-peer transports to enable. Default: all that the platform supports (§8). */
   transports?: { ble: boolean; lan: boolean; awdl: boolean }
+  /**
+   * Don't connect to Ditto Server even if this machine is online, so the peer behaves like a
+   * device in airplane mode (needs a cached certificate from an earlier online run in server mode).
+   * Docs: emptying connect.websocketURLs disables Ditto Server sync (Customizing Transports, §8).
+   */
+  offline?: boolean
 }
 
 export async function openDitto(o: OpenOptions): Promise<Ditto> {
@@ -58,6 +64,11 @@ export async function openDitto(o: OpenOptions): Promise<Ditto> {
       c.peerToPeer.bluetoothLE.isEnabled = t.ble
       c.peerToPeer.lan.isEnabled = t.lan
       c.peerToPeer.awdl.isEnabled = t.awdl
+    })
+  }
+  if (o.offline) {
+    ditto.updateTransportConfig((c) => {
+      c.connect.websocketURLs.splice(0)
     })
   }
 

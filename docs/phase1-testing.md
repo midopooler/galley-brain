@@ -79,3 +79,25 @@ npm run probe -- --name "Mac galley" --zone fwd-galley --transports ble,awdl
 - No photos on notes yet (Phase 3).
 - iOS: keep the app in the foreground. iOS limits Bluetooth for background apps. Android keeps syncing in the background through Ditto's foreground service (you'll see a "mesh active" notification).
 - Multi-hop on a table needs the "simulated range" mode coming in Phase 3 (docs/plan.md §5).
+
+---
+
+## Results: first hardware run (2026-11-30)
+
+Devices: Pixel 9a (Android 17), iPhone 15 Pro (iOS 26), MacBook running the mesh probe with `--transports awdl --offline` (AWDL only, no Ditto Server connection). Every device has cloud upload off (`SmallPeersOnly`), so no note can travel through the cloud: the only paths are peer-to-peer.
+
+The Mac and the Pixel share **no** radio (Mac: AWDL only; Pixel: no AWDL), so every note between them **had to be relayed by the iPhone**: a real 2-hop mesh. Both phones were in airplane mode with Bluetooth on.
+
+| # | Path | Transport per hop | Time to appear |
+| - | - | - | - |
+| — | Pixel → iPhone (1 hop) | Bluetooth LE only (Pixel's LAN and Wi-Fi Aware switched off) | ≤ 3 s |
+| 1 | Mac → iPhone (1 hop) | AWDL | seconds (first screenshot) |
+| 2 | **Pixel → iPhone → Mac (2 hops)** | BLE → AWDL | **3.5 s** |
+| 5 | **Mac → iPhone → Pixel (2 hops)** | AWDL → BLE | **2.6 s** |
+| 6 | Mac → iPhone → Pixel (2 hops) | AWDL → BLE | **2.6 s** |
+| 7 | iPhone → Mac + Pixel | | not run yet (needs a note typed on the iPhone) |
+
+Notes on this run:
+- Tests 1 and 4 looked slow (around 2 min, or "never") on the Pixel. The notes had arrived, but the Android list kept its scroll position and hid new items above the fold. Fixed in the app (lists now follow new items while you're at the top); tests 5 and 6 are after the fix.
+- Mid-run, the Pixel's Wi-Fi was switched on in airplane mode and joined the home network, and the iPhone's Wi-Fi was on too. That doesn't change the data path (no uploads, Mac offline, no shared radio between Mac and Pixel), but it isn't the "router off" setup yet. The 6+ device, router-off rehearsal is part of Phase 3.
+- The Mac can't use Bluetooth from a process started by the Claude Code CLI: macOS kills it because the CLI has no `NSBluetoothAlwaysUsageDescription` (Terminal.app has none either). AWDL works without that permission.

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
@@ -49,12 +51,18 @@ fun NotesScreen(mesh: MeshRepository) {
     val profile by mesh.profiles.profile.collectAsStateWithLifecycle()
     var composing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    // LazyColumn keeps the current first item in place when a newer note is inserted above it,
+    // which hides notes that just arrived over the mesh. Follow new notes while the user is at the top.
+    LaunchedEffect(notes.firstOrNull()?._id) {
+        if (listState.firstVisibleItemIndex <= 1) listState.animateScrollToItem(0)
+    }
 
     Box(Modifier.fillMaxSize()) {
         if (notes.isEmpty()) {
             CenteredMessage("No notes yet", "Incident and handover notes from any crew device appear here, even with no internet.")
         } else {
-            LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(state = listState, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(notes, key = { it._id }) { NoteCard(it) }
             }
         }
