@@ -1,17 +1,18 @@
 // Galley Brain: the onboard node. Joins the Ditto mesh as role "brain", indexes manuals/*.md, and answers
 // questions with streamed, cited answers from a local llama.cpp server.
-// Usage: npm run brain -- [--id pi_galley_1] [--name "Galley Brain"] [--transports ble,lan] [--deny-peer NAME] [--offline]
-import { mkdirSync, readFileSync, watchFile } from 'node:fs'
+// Usage: npm run brain -- [--id pi_galley_1] [--name "Galley Brain"] [--transports ble,lan] [--deny-peer NAME] [--offline] [--dashboard-port 8787]
+import { mkdirSync, readFileSync, watchFile, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { Ditto } from '@dittolive/ditto'
 import { Answerer, sanitizeBrainId } from '../answerer.ts'
 import { loadConfig } from '../config.ts'
-import { SimulatedRange, openDitto } from '../ditto.ts'
+import { COLLECTIONS, SimulatedRange, openDitto } from '../ditto.ts'
+import { Dashboard } from '../dashboard/server.ts'
 import { ManualIndex } from '../rag/index.ts'
 import { llamaEmbedder, waitForServer } from '../rag/embed.ts'
-import { TRANSPORT_LABEL, buildMesh, type GraphLike } from '../mesh/topology.ts'
+import { TRANSPORT_LABEL, buildMesh, type GraphLike, type MeshView } from '../mesh/topology.ts'
 
 const { values: args } = parseArgs({
   options: {
@@ -27,6 +28,7 @@ const { values: args } = parseArgs({
     'flush-ms': { type: 'string', default: process.env.FLUSH_MS ?? '250' },
     'flush-tokens': { type: 'string', default: process.env.FLUSH_TOKENS ?? '16' },
     data: { type: 'string' },
+    'dashboard-port': { type: 'string', default: process.env.DASHBOARD_PORT ?? '8787' },
     verbose: { type: 'boolean', default: false },
   },
 })
@@ -73,6 +75,7 @@ log(`joined mesh as "${args.name}" (${brainId}) · Ditto ${Ditto.VERSION} · tra
 // to the brain directly. The file is watched, so the table-top topology can change live without a restart.
 const range = new SimulatedRange(ditto, transports)
 const topologyFile = join(dataDir, 'topology.json')
+let onRangeChanged = () => {}
 const applyRange = async (why: string) => {
   let fromFile: string[] = []
   try {
@@ -84,18 +87,83 @@ const applyRange = async (why: string) => {
   for (const n of [...denySet]) denySet.delete(n)
   for (const n of range.deny) denySet.add(n)
   log(`simulated range (${why}): ${range.deny.size ? `refusing direct links to ${[...range.deny].join(', ')}` : 'off'}; re-making links`)
+  onRangeChanged()
   await range.dropLinks()
 }
 await applyRange('startup')
 watchFile(topologyFile, { interval: 1000 }, () => void applyRange(`${topologyFile} changed`))
 
+// Dashboard (dashboard/ in the repo, served on --dashboard-port). Everything it shows comes from this process.
+const startedAt = Date.now()
+let meshView: MeshView | undefined
+let feed: { questions: unknown[]; answers: unknown[] } = { questions: [], answers: [] }
+const piTemp = () => {
+  try {
+    return Number(readFileSync('/sys/class/thermal/thermal_zone0/temp', 'utf8')) / 1000
+  } catch {
+    return null // not a Pi
+  }
+}
+const status = () => ({
+  brainId,
+  name: args.name,
+  model: args.model,
+  dittoVersion: Ditto.VERSION,
+  transports: [...wanted],
+  offline: args.offline,
+  uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+  tempC: piTemp(),
+  denyPeers: [...range.deny],
+})
+const dashboard = new Dashboard({
+  port: Number(args['dashboard-port']),
+  staticDir: join(repoRoot, 'dashboard'),
+  snapshot: () => ({ status: status(), mesh: meshView, feed }),
+  setDenyPeers: (names) => {
+    // Persist (survives restarts) and apply now rather than waiting for the file watcher's next poll.
+    writeFileSync(topologyFile, JSON.stringify({ denyPeers: names }, null, 2))
+    void applyRange('dashboard')
+  },
+  resetDemoData: async () => {
+    // DELETE leaves tombstones that sync, so every connected device drops these documents too.
+    const counts: Record<string, number> = {}
+    for (const c of COLLECTIONS) counts[c] = (await ditto.store.execute(`DELETE FROM ${c}`)).mutatedDocumentIDsV2().length
+    log(`demo data reset from the dashboard: ${JSON.stringify(counts)}`)
+    return counts
+  },
+  log,
+})
+dashboard.start()
+onRangeChanged = () => dashboard.publish('status', status())
+setInterval(() => dashboard.publish('status', status()), 5000).unref()
+
 let lastSig = ''
 const presence = ditto.presence.observe((graph) => {
   const v = buildMesh(graph as unknown as GraphLike)
+  meshView = v
+  dashboard.publish('mesh', v)
   const sig = v.peers.map((p) => `${p.name}:${p.hops}:${p.direct.join('+')}`).join(',')
   if (sig === lastSig) return
   lastSig = sig
   log(`mesh: ${v.peers.length ? v.peers.map((p) => `${p.name} ${p.hops === 1 ? p.direct.map((t) => TRANSPORT_LABEL[t] ?? t).join('+') : p.hops === null ? 'no path' : `${p.hops} hops`}`).join(' · ') : 'no peers yet'}`)
+})
+
+// Live Q&A feed for the dashboard, throttled to 4 pushes per second while answers stream.
+let feedTimer: NodeJS.Timeout | undefined
+const pushFeed = () => {
+  if (feedTimer) return
+  feedTimer = setTimeout(() => {
+    feedTimer = undefined
+    dashboard.publish('feed', feed)
+  }, 250)
+}
+const questionsFeed = ditto.store.registerObserver('SELECT * FROM questions ORDER BY createdAt DESC LIMIT 12', (r) => {
+  feed = { ...feed, questions: r.items.map((i) => i.value) }
+  pushFeed()
+})
+const answersFeed = ditto.store.registerObserver('SELECT * FROM answers ORDER BY startedAt DESC LIMIT 12', (r) => {
+  feed = { ...feed, answers: r.items.map((i) => i.value) }
+  pushFeed()
 })
 
 // 3. Answer questions.
@@ -114,6 +182,8 @@ const shutdown = async () => {
   log('shutting down')
   answerer.stop()
   presence.stop()
+  questionsFeed.cancel()
+  answersFeed.cancel()
   ditto.sync.stop()
   await ditto.close()
   process.exit(0)

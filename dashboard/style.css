@@ -1,0 +1,109 @@
+/* Galley Brain dashboard: night-flight palette shared with the apps. No external fonts or assets: works offline. */
+:root {
+  --navy: #0b1a2e;
+  --card: #13263f;
+  --card-2: #18304f;
+  --text: #e8eef6;
+  --dim: #afc0d6;
+  --amber: #f5b041;
+  --mint: #5dd39e;
+  --coral: #ff7a6b;
+  --ble: #5da9ff;
+  --lan: #5dd39e;
+  --p2p: #c792ea;
+  --ws: #8892a0;
+  --radius: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--navy); color: var(--text); }
+body { min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 22px; }
+h2 { font-size: 16px; font-weight: 600; }
+.muted { color: var(--dim); }
+.small { font-size: 13px; line-height: 1.45; }
+
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 22px; border-bottom: 1px solid #ffffff14;
+}
+.brand { display: flex; gap: 12px; align-items: center; }
+.brand p { color: var(--dim); font-size: 13px; margin-top: 2px; }
+.logo { font-size: 30px; color: var(--amber); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { background: var(--card); border-radius: 999px; padding: 5px 11px; font-size: 13px; color: var(--dim); white-space: nowrap; }
+.chip b { color: var(--text); font-weight: 600; }
+.chip.warn b { color: var(--amber); }
+.chip.hot b { color: var(--coral); }
+
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; padding: 16px 22px 22px; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+
+.graph-card, .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; }
+.graph-card { display: flex; flex-direction: column; min-height: 560px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+#graph { flex: 1; width: 100%; min-height: 480px; }
+.note { color: var(--dim); font-size: 13px; text-align: center; }
+
+.legend { display: flex; gap: 12px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
+.lg::before { content: ""; display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.lg.ble::before { background: var(--ble); }
+.lg.lan::before { background: var(--lan); }
+.lg.p2p::before { background: var(--p2p); }
+.lg.ws::before { background: var(--ws); }
+
+/* Graph */
+.ring { fill: none; stroke: #ffffff1f; stroke-dasharray: 4 6; }
+.link { stroke-width: 3; stroke-linecap: round; opacity: 0.9; transition: opacity .3s; }
+.link.Bluetooth { stroke: var(--ble); }
+.link.AccessPoint, .link.Multicast { stroke: var(--lan); }
+.link.P2PWiFi { stroke: var(--p2p); }
+.link.WebSocket { stroke: var(--ws); stroke-dasharray: 3 5; }
+.link.live { stroke-width: 6; stroke-dasharray: 10 8; animation: flow .6s linear infinite; filter: drop-shadow(0 0 6px var(--amber)); stroke: var(--amber); }
+@keyframes flow { to { stroke-dashoffset: -18; } }
+.node { transition: transform .6s ease; }
+.node circle { stroke-width: 3; }
+.node.brain circle { fill: #2a2110; stroke: var(--amber); }
+.node.crew circle { fill: #10302a; stroke: var(--mint); }
+.node.probe circle, .node.unknown circle { fill: #1c2633; stroke: var(--dim); }
+.node.unreachable circle { stroke: #ffffff33; fill: #111a26; }
+.node.unreachable text { fill: #ffffff55; }
+.node.asking circle { stroke: var(--amber); stroke-width: 5; }
+/* A halo in the card colour keeps labels readable where a link passes behind them. */
+.node text { fill: var(--text); text-anchor: middle; font-size: 14px; font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.node text.sub { fill: var(--dim); font-size: 11px; font-weight: 400; }
+.node text.icon { font-size: 22px; dominant-baseline: central; stroke: none; }
+.node text.badge { fill: var(--coral); font-size: 12px; }
+
+/* Feed */
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 46vh; overflow: auto; }
+.qa { background: var(--card-2); border-radius: 12px; padding: 10px 12px; }
+.qa .meta { font-size: 12px; color: var(--dim); display: flex; gap: 8px; flex-wrap: wrap; }
+.qa .st { font-weight: 700; }
+.st.queued { color: var(--amber); } .st.answering { color: var(--mint); } .st.answered { color: var(--mint); } .st.failed { color: var(--coral); }
+.qa .q { font-size: 16px; margin: 4px 0; font-weight: 600; }
+.qa .a { font-size: 14px; line-height: 1.45; white-space: pre-wrap; color: var(--text); }
+.qa .a .cursor { color: var(--amber); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.qa .src { font-size: 12px; color: var(--dim); margin-top: 4px; }
+.qa .perf { font-size: 12px; color: var(--amber); margin-top: 2px; }
+
+/* Range toggles */
+.range { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.range label { display: flex; justify-content: space-between; align-items: center; background: var(--card-2); padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.range input { width: 20px; height: 20px; accent-color: var(--mint); }
+.range .how { font-size: 12px; color: var(--dim); }
+
+details summary { cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details summary h2::after { content: " ▸"; color: var(--dim); }
+details[open] summary h2::after { content: " ▾"; }
+.steps { padding-left: 20px; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; }
+
+.danger button {
+  margin-top: 8px; background: transparent; color: var(--coral); border: 1px solid var(--coral);
+  border-radius: 10px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+}
+.danger button:hover { background: #ff7a6b22; }

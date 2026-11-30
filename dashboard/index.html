@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galley Brain mesh</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◎</span>
+      <div>
+        <h1>Galley Brain</h1>
+        <p>Aerolume crew mesh · live from the onboard brain</p>
+      </div>
+    </div>
+    <div id="status" class="chips" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <section class="graph-card" aria-label="Mesh graph">
+      <div class="card-head">
+        <h2>Mesh, as the brain sees it</h2>
+        <div class="legend">
+          <span class="lg ble">Bluetooth LE</span>
+          <span class="lg lan">LAN / Wi-Fi</span>
+          <span class="lg p2p">P2P Wi-Fi</span>
+          <span class="lg ws">Cloud</span>
+        </div>
+      </div>
+      <svg id="graph" viewBox="-460 -330 920 660" role="img" aria-label="Devices and links in the mesh"></svg>
+      <p id="graph-note" class="note"></p>
+    </section>
+
+    <section class="side">
+      <div class="card">
+        <div class="card-head"><h2>Questions and answers</h2><span id="feed-count" class="muted"></span></div>
+        <ol id="feed" class="feed"></ol>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Simulated range</h2><span class="muted">for table-top demos</span></div>
+        <p class="muted small">Untick a device to make the brain refuse its direct link, as if it were out of radio range. Its traffic then has to hop through other crew devices.</p>
+        <ul id="range" class="range"></ul>
+      </div>
+
+      <details class="card">
+        <summary><h2>Kill-a-node walkthrough</h2></summary>
+        <ol class="steps">
+          <li>Untick the asking phone above so it has <b>no direct link</b> to the brain. Watch it move to the outer ring (2 hops).</li>
+          <li>Ask a question on that phone. The path lights up: brain → relay → phone, and the answer streams in.</li>
+          <li>Make sure a <b>second relay</b> also links to the asking phone (both show a line to it).</li>
+          <li>Ask again, and mid-answer <b>switch off the relay</b> carrying the stream (airplane mode with Bluetooth off, or power it down).</li>
+          <li>Watch its node go grey and the route move to the other relay. The answer keeps streaming.</li>
+          <li>Tick every device again to end the demo.</li>
+        </ol>
+        <p class="muted small">Ditto drops a dead peer within about 15 s. Links that already exist re-route fastest, so check step 3 before you switch anything off.</p>
+      </details>
+
+      <div class="card danger">
+        <div class="card-head"><h2>Reset demo data</h2></div>
+        <p class="muted small">Deletes all notes, questions and answers on every connected device (Ditto syncs the deletions).</p>
+        <button id="reset" type="button">Reset demo data…</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
