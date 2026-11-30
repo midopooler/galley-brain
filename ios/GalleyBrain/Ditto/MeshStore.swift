@@ -37,9 +37,16 @@ final class MeshStore {
     private(set) var status: Status = .starting
     private(set) var notes: [Note] = []
     private(set) var questions: [Question] = []
+    /// questionId → all answer attempts (use `Answer.best`).
+    private(set) var answers: [String: [Answer]] = [:]
+    /// questionId → latency measured on this device, for questions asked here.
+    private(set) var latency: [String: LocalLatency] = [:]
+    @ObservationIgnored private var askedAt: [String: ContinuousClock.Instant] = [:]
     private(set) var mesh: MeshTopology.View?
     private(set) var authenticated = false
     private(set) var transports = Transports()
+    /// Selected tab (0 Notes, 1 Ask, 2 Mesh). Debug links can switch it for screenshots.
+    var selectedTab = 0
     var profile: Profile = .load() {
         didSet { profile.save(); publishPresence() }
     }
@@ -84,6 +91,10 @@ final class MeshStore {
             storeObservers.append(try d.store.registerObserver(query: "SELECT * FROM questions ORDER BY createdAt DESC LIMIT 200") { [weak self] result in
                 let decoded = result.items.compactMap { try? JSONDecoder().decode(Question.self, from: $0.jsonData()) }
                 Task { @MainActor in self?.questions = decoded }
+            })
+            storeObservers.append(try d.store.registerObserver(query: "SELECT * FROM answers ORDER BY startedAt DESC LIMIT 300") { [weak self] result in
+                let decoded = result.items.compactMap { try? JSONDecoder().decode(Answer.self, from: $0.jsonData()) }
+                Task { @MainActor in self?.applyAnswers(decoded) }
             })
             presenceObserver = d.presence.observe { @Sendable [weak self] graph in
                 let view = MeshStore.view(of: graph)
@@ -158,10 +169,32 @@ final class MeshStore {
         catch { print("[ditto] insert note failed: \(error)") }
     }
 
+    /// Groups answers by question and records end-to-end latency for questions asked on this device,
+    /// on this device's monotonic clock only (docs/plan.md §6).
+    private func applyAnswers(_ list: [Answer]) {
+        answers = Dictionary(grouping: list, by: \.questionId)
+        guard !askedAt.isEmpty else { return }
+        let now = ContinuousClock.now
+        for (qid, t0) in askedAt {
+            guard let a = Answer.best(answers[qid] ?? []) else { continue }
+            var l = latency[qid] ?? LocalLatency()
+            let ms = Int((now - t0).components.seconds * 1000) + Int((now - t0).components.attoseconds / 1_000_000_000_000_000)
+            if l.firstWordsMs == nil, !a.displayText.isEmpty { l.firstWordsMs = ms }
+            if l.completeMs == nil, a.isDone {
+                l.completeMs = ms
+                askedAt[qid] = nil
+                print("[GalleyLatency] question=\(qid) firstWordsMs=\(l.firstWordsMs ?? -1) completeMs=\(ms) brainHops=\(mesh?.nearestBrain?.hops ?? -1)")
+            }
+            latency[qid] = l
+        }
+    }
+
     func askQuestion(text: String, seat: String) async {
         guard let d = ditto else { return }
+        let id = UUID().uuidString.lowercased()
+        askedAt[id] = ContinuousClock.now
         let question: [String: Any?] = [
-            "_id": UUID().uuidString.lowercased(),
+            "_id": id,
             "text": text.trimmingCharacters(in: .whitespacesAndNewlines),
             "zone": profile.zone,
             "seat": seat.trimmingCharacters(in: .whitespaces),
@@ -180,7 +213,7 @@ final class MeshStore {
     /// `xcrun devicectl device process launch --device <UDID> --payload-url 'galleybrain://debug/note?text=Hello' dev.galleybrain.crew`
     /// Used to time iPhone-originated sync on real hardware without tapping the screen.
     func handleDebugURL(_ url: URL) async {
-        guard url.scheme == "galleybrain", url.host == "debug", url.path == "/note",
+        guard url.scheme == "galleybrain", url.host == "debug", url.path == "/note" || url.path == "/ask",
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
               let text = items.first(where: { $0.name == "text" })?.value, !text.isEmpty
         else { return }
@@ -188,7 +221,12 @@ final class MeshStore {
         for _ in 0..<50 where ditto == nil || status != .syncing {
             try? await Task.sleep(for: .milliseconds(200))
         }
-        await addNote(body: text, kind: items.first(where: { $0.name == "kind" })?.value ?? "info")
+        if url.path == "/ask" {
+            selectedTab = 1
+            await askQuestion(text: text, seat: items.first(where: { $0.name == "seat" })?.value ?? "")
+        } else {
+            await addNote(body: text, kind: items.first(where: { $0.name == "kind" })?.value ?? "info")
+        }
     }
     #endif
 

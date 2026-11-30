@@ -32,13 +32,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.HorizontalDivider
+import dev.galleybrain.crew.data.Answer
+import dev.galleybrain.crew.data.LocalLatency
 import dev.galleybrain.crew.data.Question
+import dev.galleybrain.crew.data.bestAnswer
 import dev.galleybrain.crew.ditto.MeshRepository
 import kotlinx.coroutines.launch
 
 @Composable
 fun AskScreen(mesh: MeshRepository) {
     val questions by mesh.questions.collectAsStateWithLifecycle()
+    val answers by mesh.answers.collectAsStateWithLifecycle()
+    val latency by mesh.latency.collectAsStateWithLifecycle()
     val view by mesh.mesh.collectAsStateWithLifecycle()
     val profile by mesh.profiles.profile.collectAsStateWithLifecycle()
     var text by remember { mutableStateOf("") }
@@ -74,7 +80,9 @@ fun AskScreen(mesh: MeshRepository) {
             if (questions.isEmpty()) item {
                 Text("Ask the onboard brain anything in the crew manual. Questions sync to every crew device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            items(questions, key = { it._id }) { QuestionCard(it) }
+            items(questions, key = { it._id }) { q ->
+                QuestionCard(q, bestAnswer(answers[q._id].orEmpty()), latency[q._id])
+            }
         }
         Row(
             Modifier.fillMaxWidth().padding(12.dp),
@@ -93,11 +101,11 @@ fun AskScreen(mesh: MeshRepository) {
 }
 
 @Composable
-private fun QuestionCard(q: Question) {
-    val (label, color) = when (q.status) {
-        "answering" -> "ANSWERING" to Mint
-        "answered" -> "ANSWERED" to Mint
-        "failed" -> "FAILED" to Coral
+private fun QuestionCard(q: Question, answer: Answer?, latency: LocalLatency?) {
+    val (label, color) = when {
+        answer?.isDone == true || q.status == "answered" -> "ANSWERED" to Mint
+        answer != null || q.status == "answering" -> "ANSWERING" to Mint
+        q.status == "failed" -> "FAILED" to Coral
         else -> "QUEUED" to Amber
     }
     Card(
@@ -111,6 +119,33 @@ private fun QuestionCard(q: Question) {
                 Text("${q.askedBy.name} · ${q.zone}$seat · ${clock(q.createdAt)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(q.text, style = MaterialTheme.typography.bodyLarge)
+            if (answer != null) AnswerBlock(answer, latency)
         }
     }
 }
+
+/** The brain's answer: streams in as chunks arrive over the mesh, then shows its sources and timings. */
+@Composable
+private fun AnswerBlock(a: Answer, latency: LocalLatency?) {
+    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
+    val body = a.displayText.trim().ifEmpty { "…" } + if (a.isDone) "" else " ▍"
+    Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    if (a.sources.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            a.sources.forEach { s ->
+                Text("[${s.n}] ${s.label}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    val parts = buildList {
+        if (latency?.firstWordsMs != null) add("first words ${secs(latency.firstWordsMs)}")
+        if (latency?.completeMs != null) add("complete ${secs(latency.completeMs)}")
+        a.tokensPerSec?.let { add("${"%.1f".format(it)} tok/s") }
+        if (a.model.isNotBlank()) add(a.model.substringBefore("-instruct"))
+    }
+    if (parts.isNotEmpty()) {
+        Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = Amber)
+    }
+}
+
+private fun secs(ms: Long) = "%.1f s".format(ms / 1000.0)

@@ -15,7 +15,9 @@ struct AskView: View {
                         Text("Ask the onboard brain anything in the crew manual. Questions sync to every crew device.")
                             .foregroundStyle(Theme.dim).frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    ForEach(store.questions) { QuestionRow(question: $0) }
+                    ForEach(store.questions) { q in
+                        QuestionRow(question: q, answer: Answer.best(store.answers[q._id] ?? []), latency: store.latency[q._id])
+                    }
                 }
                 .padding(16)
             }
@@ -56,13 +58,14 @@ private struct BrainBanner: View {
 
 private struct QuestionRow: View {
     let question: Question
+    let answer: Answer?
+    let latency: LocalLatency?
     var body: some View {
-        let (label, color): (String, Color) = switch question.status {
-        case "answering": ("ANSWERING", Theme.mint)
-        case "answered": ("ANSWERED", Theme.mint)
-        case "failed": ("FAILED", Theme.coral)
-        default: ("QUEUED", Theme.amber)
-        }
+        let (label, color): (String, Color) =
+            if answer?.isDone == true || question.status == "answered" { ("ANSWERED", Theme.mint) }
+            else if answer != nil || question.status == "answering" { ("ANSWERING", Theme.mint) }
+            else if question.status == "failed" { ("FAILED", Theme.coral) }
+            else { ("QUEUED", Theme.amber) }
         CardBox {
             HStack(spacing: 8) {
                 Text(label).font(.caption.bold()).foregroundStyle(color)
@@ -71,6 +74,32 @@ private struct QuestionRow: View {
                     .font(.caption).foregroundStyle(Theme.dim)
             }
             Text(question.text).font(.title3)
+            if let answer { AnswerBlock(answer: answer, latency: latency) }
         }
     }
+}
+
+/// The brain's answer: streams in as chunks arrive over the mesh, then shows its sources and timings.
+private struct AnswerBlock: View {
+    let answer: Answer
+    let latency: LocalLatency?
+    var body: some View {
+        Divider().overlay(Theme.dim.opacity(0.3)).padding(.vertical, 4)
+        let body = answer.displayText.trimmingCharacters(in: .whitespacesAndNewlines)
+        Text((body.isEmpty ? "…" : body) + (answer.isDone ? "" : " ▍")).font(.title3)
+        ForEach(answer.sources, id: \.self) { s in
+            Text("[\(s.n)] \(s.label)").font(.caption).foregroundStyle(Theme.dim)
+        }
+        let parts: [String] = [
+            latency?.firstWordsMs.map { "first words \(secs($0))" },
+            latency?.completeMs.map { "complete \(secs($0))" },
+            answer.tokensPerSec.map { String(format: "%.1f tok/s", $0) },
+            answer.model.isEmpty ? nil : answer.model.components(separatedBy: "-instruct").first,
+        ].compactMap { $0 }
+        if !parts.isEmpty {
+            Text(parts.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.amber)
+        }
+    }
+
+    private func secs(_ ms: Int) -> String { String(format: "%.1f s", Double(ms) / 1000) }
 }

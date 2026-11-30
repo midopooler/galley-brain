@@ -68,6 +68,66 @@ struct Question: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
+struct Source: Codable, Hashable, Sendable {
+    var n = 0
+    var file = ""
+    var heading = ""
+    /// "allergy-handling › Nut allergy procedure"
+    var label: String { "\(file.replacingOccurrences(of: ".md", with: "")) › \(heading)" }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        n = (try? c.decodeIfPresent(Int.self, forKey: .n)) ?? 0
+        file = (try? c.decodeIfPresent(String.self, forKey: .file)) ?? ""
+        heading = (try? c.decodeIfPresent(String.self, forKey: .heading)) ?? ""
+    }
+}
+
+/// Written by the brain (brain/src/answerer.ts). Streams by appending `chunks.cNNNN`; `text` is final once done.
+struct Answer: Codable, Identifiable, Hashable, Sendable {
+    let _id: String
+    var questionId = ""
+    var status = "streaming"
+    var chunks: [String: String] = [:]
+    var text = ""
+    var sources: [Source] = []
+    var model = ""
+    var tokensPerSec: Double?
+    var startedAt: Int64 = 0
+    var id: String { _id }
+
+    var isDone: Bool { status == "done" }
+    var displayText: String {
+        isDone && !text.isEmpty ? text : chunks.keys.sorted().map { chunks[$0] ?? "" }.joined()
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        _id = try c.decode(String.self, forKey: ._id)
+        questionId = (try? c.decodeIfPresent(String.self, forKey: .questionId)) ?? ""
+        status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? "streaming"
+        chunks = (try? c.decodeIfPresent([String: String].self, forKey: .chunks)) ?? [:]
+        text = (try? c.decodeIfPresent(String.self, forKey: .text)) ?? ""
+        sources = (try? c.decodeIfPresent([Source].self, forKey: .sources)) ?? []
+        model = (try? c.decodeIfPresent(String.self, forKey: .model)) ?? ""
+        tokensPerSec = try? c.decodeIfPresent(Double.self, forKey: .tokensPerSec)
+        startedAt = c.decodeEpochMs(forKey: .startedAt)
+    }
+
+    /// The answer to show for a question: a finished one first, else the newest live attempt.
+    static func best(_ attempts: [Answer]) -> Answer? {
+        attempts.filter { $0.status != "superseded" }
+            .sorted { ($0.isDone ? 1 : 0, $0.startedAt) > ($1.isDone ? 1 : 0, $1.startedAt) }
+            .first
+    }
+}
+
+/// End-to-end latency measured on THIS device's monotonic clock for a question it asked.
+struct LocalLatency: Hashable, Sendable {
+    var firstWordsMs: Int?
+    var completeMs: Int?
+}
+
 enum Crew {
     static let noteKinds = ["info", "incident", "handover"]
     static let zones = ["fwd-galley", "mid-cabin", "aft-galley", "flight-deck"]

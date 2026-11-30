@@ -11,13 +11,14 @@ struct RootView: View {
             case _ where !store.profile.isComplete:
                 ProfileSetupView()
             default:
-                TabView {
+                @Bindable var store = store
+                TabView(selection: $store.selectedTab) {
                     NavigationStack { NotesView() }
-                        .tabItem { Label("Notes", systemImage: "note.text") }
+                        .tabItem { Label("Notes", systemImage: "note.text") }.tag(0)
                     NavigationStack { AskView() }
-                        .tabItem { Label("Ask", systemImage: "bubble.left.and.text.bubble.right") }
+                        .tabItem { Label("Ask", systemImage: "bubble.left.and.text.bubble.right") }.tag(1)
                     NavigationStack { MeshView() }
-                        .tabItem { Label("Mesh", systemImage: "point.3.connected.trianglepath.dotted") }
+                        .tabItem { Label("Mesh", systemImage: "point.3.connected.trianglepath.dotted") }.tag(2)
                 }
             }
         }

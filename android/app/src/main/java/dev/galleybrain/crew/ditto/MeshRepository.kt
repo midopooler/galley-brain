@@ -10,7 +10,10 @@ import com.ditto.kotlin.DittoFactory
 import com.ditto.kotlin.DittoPeer
 import com.ditto.kotlin.DittoPresenceGraph
 import com.ditto.kotlin.DittoSyncSubscription
+import dev.galleybrain.crew.data.Answer
 import dev.galleybrain.crew.data.Author
+import dev.galleybrain.crew.data.LocalLatency
+import dev.galleybrain.crew.data.bestAnswer
 import dev.galleybrain.crew.data.Note
 import dev.galleybrain.crew.data.ProfileStore
 import dev.galleybrain.crew.data.Question
@@ -52,6 +55,13 @@ class MeshRepository(context: Context) {
     val notes: StateFlow<List<Note>> = _notes.asStateFlow()
     private val _questions = MutableStateFlow<List<Question>>(emptyList())
     val questions: StateFlow<List<Question>> = _questions.asStateFlow()
+    private val _answers = MutableStateFlow<Map<String, List<Answer>>>(emptyMap())
+    /** questionId → all answer attempts (use [bestAnswer]). */
+    val answers: StateFlow<Map<String, List<Answer>>> = _answers.asStateFlow()
+    private val _latency = MutableStateFlow<Map<String, LocalLatency>>(emptyMap())
+    /** questionId → latency measured on this phone, for questions asked here. */
+    val latency: StateFlow<Map<String, LocalLatency>> = _latency.asStateFlow()
+    private val askedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val _mesh = MutableStateFlow<MeshTopology.View?>(null)
     val mesh: StateFlow<MeshTopology.View?> = _mesh.asStateFlow()
     private val _authenticated = MutableStateFlow(false)
@@ -106,6 +116,14 @@ class MeshRepository(context: Context) {
             d.store.observe("SELECT * FROM questions ORDER BY createdAt DESC LIMIT 200") { result ->
                 result.items.mapNotNull { runCatching { galleyJson.decodeFromString<Question>(it.jsonString()) }.getOrNull() }
             }.catch { Log.e(TAG, "questions observer", it) }.collect { _questions.value = it }
+        }
+        scope.launch {
+            d.store.observe("SELECT * FROM answers ORDER BY startedAt DESC LIMIT 300") { result ->
+                result.items.mapNotNull { runCatching { galleyJson.decodeFromString<Answer>(it.jsonString()) }.getOrNull() }
+            }.catch { Log.e(TAG, "answers observer", it) }.collect { list ->
+                _answers.value = list.groupBy { it.questionId }
+                recordLatency(list)
+            }
         }
         scope.launch {
             d.presence.observe().catch { Log.e(TAG, "presence", it) }.collect { _mesh.value = it.toView() }
@@ -182,10 +200,39 @@ class MeshRepository(context: Context) {
         d.store.execute("INSERT INTO notes DOCUMENTS (:note) ON ID CONFLICT DO NOTHING", mapOf("note" to note))
     }
 
+    /**
+     * End-to-end latency for questions asked on this phone, on this phone's monotonic clock only
+     * (never subtracting another device's timestamps: docs/plan.md §6). Logged as tag GalleyLatency.
+     */
+    private fun recordLatency(all: List<Answer>) {
+        if (askedAt.isEmpty()) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val updated = _latency.value.toMutableMap()
+        for ((qid, attempts) in all.groupBy { it.questionId }) {
+            val t0 = askedAt[qid] ?: continue
+            val a = bestAnswer(attempts) ?: continue
+            val cur = updated[qid] ?: LocalLatency()
+            var next = cur
+            if (cur.firstWordsMs == null && a.displayText.isNotBlank()) next = next.copy(firstWordsMs = now - t0)
+            if (cur.completeMs == null && a.isDone) next = next.copy(completeMs = now - t0)
+            if (next != cur) {
+                updated[qid] = next
+                if (next.completeMs != null) {
+                    val hops = _mesh.value?.nearestBrain?.hops
+                    Log.i("GalleyLatency", "question=$qid firstWordsMs=${next.firstWordsMs} completeMs=${next.completeMs} brainHops=$hops brainTtftMs=${a.ttftMs} tokPerSec=${a.tokensPerSec}")
+                    askedAt.remove(qid)
+                }
+            }
+        }
+        _latency.value = updated
+    }
+
     suspend fun askQuestion(text: String, seat: String, zone: String) {
         val d = ditto ?: return
+        val id = UUID.randomUUID().toString()
+        askedAt[id] = android.os.SystemClock.elapsedRealtime()
         val question = mapOf(
-            "_id" to UUID.randomUUID().toString(),
+            "_id" to id,
             "text" to text.trim(),
             "zone" to zone,
             "seat" to seat.trim(),
