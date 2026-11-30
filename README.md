@@ -42,7 +42,9 @@ flowchart LR
 
 **How the data moves:** every device subscribes to `notes`, `questions` and `answers` (Ditto only relays documents a device itself subscribes to, so this is what makes multi-hop work). Each device scopes these collections to `SmallPeersOnly`, so no app data is uploaded to Ditto Server. With the internet off, everything you see on another device came over the mesh. Details in [`docs/plan.md`](docs/plan.md) §3.
 
-**Verified on hardware so far:** iPhone 15 Pro (iOS 26) ↔ Mac (Node probe, Apple P2P Wi-Fi only, LAN and cloud upload off). The devices linked in about 3 s, and notes synced both ways over AWDL.
+**Verified on hardware so far (2026-11-30):**
+- iPhone 15 Pro (iOS 26) ↔ Mac (Node probe, Apple P2P Wi-Fi only, LAN and cloud upload off): linked in about 3 s, and notes synced both ways over AWDL.
+- Pixel 9a (Android 17) ↔ iPhone 15 Pro with the Pixel's LAN and Wi-Fi Aware switched off: the link showed **Bluetooth LE only**, and a note from the Pixel appeared on the iPhone within about 3 s.
 
 ## Run it
 

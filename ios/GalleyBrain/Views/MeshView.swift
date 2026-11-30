@@ -18,7 +18,7 @@ struct MeshView: View {
                     row("Signed in", store.authenticated ? "yes (certificate cached)" : "no, needs internet once")
                     row("Ditto Server", me?.connectedToServer == true ? "connected" : "not connected")
                 }
-                row("Cloud copy", cfg.meshOnly ? "off (SmallPeersOnly)" : "on")
+                row("Cloud upload", cfg.meshOnly ? "off (SmallPeersOnly)" : "on")
             }
             Section {
                 toggle("Bluetooth LE", \.bluetooth)
