@@ -56,6 +56,10 @@ export async function* streamChat(
       stream: true,
       temperature: opts.temperature ?? 0.2,
       max_tokens: opts.maxTokens ?? 320,
+      // Guards against small-model repetition loops (llama.cpp samplers).
+      repeat_penalty: 1.1,
+      repeat_last_n: 128,
+      dry_multiplier: 0.8,
       cache_prompt: true, // reuse the KV cache for the shared system prompt prefix
       timings_per_token: false,
     }),
@@ -83,18 +87,22 @@ export async function* streamChat(
   }
 }
 
+// No inline [n] citations: the apps list the cited sections under every answer, and asking a small quantized
+// model to emit "[1], [2]…" made it loop on markers (measured: Qwen2.5-1.5B Q4_0, see docs/streaming.md).
 export const SYSTEM_PROMPT = `You are Galley Brain, the onboard assistant for Aerolume cabin crew.
-Answer ONLY from the numbered manual excerpts provided. If they don't contain the answer, say "I can't find that in the crew manuals" and suggest asking the purser.
-Be brief and practical: at most 5 short sentences or a short numbered list of steps. Give exact locations and codes when the excerpts have them.
-Cite the excerpts you used inline as [1], [2] and so on.`
+You answer a crew member's question using the crew manual excerpts that come with it. Excerpt 1 is the most relevant.
+If an excerpt gives steps for the situation, list those steps in order as a numbered list. Otherwise answer in one to three short sentences.
+Copy exact locations, stowage numbers and codes from the excerpts. Do not add anything that is not in the excerpts.
+Start directly with the answer. Do not restate the question.
+Only if none of the excerpts is about the question, reply: "I can't find that in the crew manuals. Ask the purser."`
 
 export function buildMessages(question: string, hits: Hit[]): ChatMessage[] {
   const excerpts = hits
-    .map((h, i) => `[${i + 1}] ${h.chunk.file.replace(/\.md$/, '')} › ${h.chunk.heading}\n${h.chunk.body}`)
+    .map((h, i) => `Excerpt ${i + 1}: ${h.chunk.heading} (${h.chunk.file.replace(/\.md$/, '')})\n${h.chunk.body}`)
     .join('\n\n')
   return [
     { role: 'system', content: SYSTEM_PROMPT },
-    { role: 'user', content: `Manual excerpts:\n\n${excerpts}\n\nQuestion: ${question}` },
+    { role: 'user', content: `Question: ${question}\n\nManual excerpts:\n\n${excerpts}\n\nAnswer the question: ${question}` },
   ]
 }
 

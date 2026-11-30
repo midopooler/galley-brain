@@ -1,14 +1,14 @@
 // Galley Brain: the onboard node. Joins the Ditto mesh as role "brain", indexes manuals/*.md, and answers
 // questions with streamed, cited answers from a local llama.cpp server.
 // Usage: npm run brain -- [--id pi_galley_1] [--name "Galley Brain"] [--transports ble,lan] [--deny-peer NAME] [--offline]
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, watchFile } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { Ditto } from '@dittolive/ditto'
 import { Answerer, sanitizeBrainId } from '../answerer.ts'
 import { loadConfig } from '../config.ts'
-import { openDitto } from '../ditto.ts'
+import { SimulatedRange, openDitto } from '../ditto.ts'
 import { ManualIndex } from '../rag/index.ts'
 import { llamaEmbedder, waitForServer } from '../rag/embed.ts'
 import { TRANSPORT_LABEL, buildMesh, type GraphLike } from '../mesh/topology.ts'
@@ -55,18 +55,39 @@ const { index, embedded } = await ManualIndex.build({
 log(`indexed ${index.chunks.length} manual sections (${embedded} newly embedded) in ${Math.round(performance.now() - t0)} ms`)
 
 // 2. Join the mesh.
+const transports = { ble: wanted.has('ble'), lan: wanted.has('lan'), awdl: wanted.has('awdl') }
+const denySet = new Set<string>()
 const ditto = await openDitto({
   cfg: loadConfig(),
   deviceName: args.name!,
   meta: { r: 'brain', n: args.name!, z: args.zone, p: 'node' },
   persistenceDirectory: join(dataDir, `ditto-${brainId}`),
   logLevel: args.verbose ? 'Debug' : 'Warning',
-  transports: { ble: wanted.has('ble'), lan: wanted.has('lan'), awdl: wanted.has('awdl') },
+  transports,
   offline: args.offline,
-  denyPeerNames: args['deny-peer'],
+  denyPeerNames: denySet,
 })
 log(`joined mesh as "${args.name}" (${brainId}) · Ditto ${Ditto.VERSION} · transports ${[...wanted].join('+')}${args.offline ? ' · offline' : ''}`)
-if (args['deny-peer']!.length) log(`simulated range: refusing direct links to ${args['deny-peer']!.join(', ')}`)
+
+// "Simulated range": peers named in --deny-peer or in <data>/topology.json {"denyPeers": [...]} can't link
+// to the brain directly. The file is watched, so the table-top topology can change live without a restart.
+const range = new SimulatedRange(ditto, transports)
+const topologyFile = join(dataDir, 'topology.json')
+const applyRange = async (why: string) => {
+  let fromFile: string[] = []
+  try {
+    fromFile = (JSON.parse(readFileSync(topologyFile, 'utf8')).denyPeers ?? []) as string[]
+  } catch {
+    /* no file or invalid JSON: no extra rules */
+  }
+  if (!range.set([...args['deny-peer']!, ...fromFile])) return
+  for (const n of [...denySet]) denySet.delete(n)
+  for (const n of range.deny) denySet.add(n)
+  log(`simulated range (${why}): ${range.deny.size ? `refusing direct links to ${[...range.deny].join(', ')}` : 'off'}; re-making links`)
+  await range.dropLinks()
+}
+await applyRange('startup')
+watchFile(topologyFile, { interval: 1000 }, () => void applyRange(`${topologyFile} changed`))
 
 let lastSig = ''
 const presence = ditto.presence.observe((graph) => {

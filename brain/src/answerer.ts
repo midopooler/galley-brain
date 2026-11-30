@@ -8,7 +8,7 @@
 //       tokensPerSec, startedAt, updatedAt, finishedAt }
 import type { Ditto, StoreObserver } from '@dittolive/ditto'
 import { buildMessages, shouldFlush, streamChat } from './llm.ts'
-import type { ManualIndex } from './rag/index.ts'
+import { type ManualIndex, selectHits } from './rag/index.ts'
 
 export interface BrainOptions {
   /** [A-Za-z0-9_] only: used as a DQL field name in questions.claims (docs/ditto-notes.md, DQL identifiers). */
@@ -126,7 +126,7 @@ export class Answerer {
     }
 
     // 2. Retrieve.
-    const hits = await this.index.search(question, this.o.topK ?? 3)
+    const hits = selectHits(await this.index.search(question, this.o.topK ?? 3))
     const retrievalMs = Math.round(performance.now() - t0)
     const sources = hits.map((h, i) => ({
       n: i + 1,

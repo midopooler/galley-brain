@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chunkMarkdown, chunkText } from '../src/rag/chunker.ts'
-import { ManualIndex, acronyms, keywordScore, queryTerms } from '../src/rag/index.ts'
+import { ManualIndex, acronyms, keywordScore, queryTerms, selectHits, type Hit } from '../src/rag/index.ts'
 import { normalize } from '../src/rag/embed.ts'
 import { parseSseData, shouldFlush, buildMessages } from '../src/llm.ts'
 import { chunkKey, claimWinner, sanitizeBrainId } from '../src/answerer.ts'
@@ -85,6 +85,13 @@ test('claims: earliest wins, ties broken by brain id; ids are DQL-safe', () => {
 test('prompt numbers excerpts to match citations', () => {
   const c = chunkMarkdown('medical-equipment.md', md)
   const msgs = buildMessages('Where is the AED?', [{ chunk: c[0], score: 1, cosine: 1, keyword: 0 }])
-  assert.match(msgs[1].content, /\[1\] medical-equipment › AED: location and use/)
-  assert.match(msgs[1].content, /Question: Where is the AED\?$/)
+  assert.match(msgs[1].content, /Excerpt 1: AED: location and use \(medical-equipment\)/)
+  assert.match(msgs[1].content, /^Question: Where is the AED\?/)
+})
+
+test('selectHits keeps the top hit and only close runners-up', () => {
+  const h = (score: number) => ({ score }) as Hit
+  assert.deepEqual(selectHits([h(0.665), h(0.609), h(0.608)]).map((x) => x.score), [0.665], 'turbulence case: unrelated runners-up dropped')
+  assert.deepEqual(selectHits([h(0.789), h(0.765), h(0.668)]).map((x) => x.score), [0.789, 0.765], 'AED case: close second kept')
+  assert.deepEqual(selectHits([]), [])
 })

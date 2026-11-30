@@ -3,7 +3,7 @@
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildMessages, streamChat } from '../llm.ts'
-import { ManualIndex } from '../rag/index.ts'
+import { ManualIndex, selectHits } from '../rag/index.ts'
 import { llamaEmbedder, waitForServer } from '../rag/embed.ts'
 
 const question = process.argv.slice(2).join(' ').trim()
@@ -23,7 +23,7 @@ const { index } = await ManualIndex.build({
   modelId: 'bge-small-en-v1.5-q8_0',
 })
 const t0 = performance.now()
-const hits = await index.search(question, 3)
+const hits = selectHits(await index.search(question, 3))
 console.log(`retrieval ${Math.round(performance.now() - t0)} ms`)
 hits.forEach((h, i) =>
   console.log(`  [${i + 1}] ${h.chunk.file} › ${h.chunk.heading}  (cos ${h.cosine.toFixed(3)} + kw ${h.keyword.toFixed(2)})`),

@@ -44,6 +44,17 @@ export function dot(a: Float32Array, b: Float32Array): number {
   return s
 }
 
+/**
+ * Keeps the top hit plus any others scoring within `maxGap` of it. Weakly related sections otherwise reach the
+ * model and a small model may copy their steps (seen: "severe turbulence" answered with anaphylaxis steps).
+ * A shorter prompt also means a faster first token on the Pi.
+ */
+export function selectHits(hits: Hit[], maxGap = 0.05): Hit[] {
+  if (!hits.length) return hits
+  const top = hits[0].score
+  return hits.filter((h, i) => i === 0 || top - h.score <= maxGap)
+}
+
 export class ManualIndex {
   readonly chunks: Chunk[]
   private readonly vectors: Float32Array[]
