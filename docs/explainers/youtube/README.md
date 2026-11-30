@@ -1,5 +1,7 @@
 # YouTube cut: the mesh explainer with voice-over
 
+**Published: [https://youtu.be/FCh3OFfJshU](https://youtu.be/FCh3OFfJshU)**
+
 A narrated, roughly 4½-minute version of the [explainer scenes](../README.md), built for YouTube: 1080p30 video with no burned-in captions, a separate captions file, chapters, a thumbnail and a ready-made description.
 
 ```bash

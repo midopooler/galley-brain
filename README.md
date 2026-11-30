@@ -8,6 +8,10 @@ At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) 
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
+[![Watch: how the Galley Brain mesh works (4 min)](https://img.youtube.com/vi/FCh3OFfJshU/maxresdefault.jpg)](https://youtu.be/FCh3OFfJshU)
+
+*▶ [Watch the 4-minute explainer on YouTube](https://youtu.be/FCh3OFfJshU): how the mesh forms, how answers hop between phones, and what happens when a relay dies mid-answer.*
+
 <img src="docs/images/dashboard-2hop.png" alt="Mesh dashboard: the brain, a Pixel linked directly, and an iPhone 2 hops away; the relayed path is lit while an answer streams in, with its manual section">
 
 *The mesh dashboard while an answer streams to an iPhone that can only reach the Pi through the Pixel ("gwen"). The iPhone's direct link is refused with simulated range.*
@@ -36,7 +40,7 @@ Short animations of what happens on the mesh, drawn from behaviour we verified o
 
 ![Losing a relay mid-answer](docs/explainers/gif/06-relay-fails.gif)
 
-More: [devices find each other](docs/explainers/gif/01-mesh-forms.gif) · [a note travels hop by hop](docs/explainers/gif/02-note-syncs.gif) · [only subscribers relay](docs/explainers/gif/03-relay-rule.gif) · [a late joiner catches up](docs/explainers/gif/04-late-joiner.gif) · [no path yet? the question waits](docs/explainers/gif/07-queued.gif) · [full video (MP4)](docs/explainers/mp4/galley-brain-mesh-explainer.mp4)
+More: [devices find each other](docs/explainers/gif/01-mesh-forms.gif) · [a note travels hop by hop](docs/explainers/gif/02-note-syncs.gif) · [only subscribers relay](docs/explainers/gif/03-relay-rule.gif) · [a late joiner catches up](docs/explainers/gif/04-late-joiner.gif) · [no path yet? the question waits](docs/explainers/gif/07-queued.gif) · [narrated video on YouTube](https://youtu.be/FCh3OFfJshU) · [silent full video (MP4)](docs/explainers/mp4/galley-brain-mesh-explainer.mp4)
 
 ## Architecture
 

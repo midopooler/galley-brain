@@ -73,6 +73,8 @@ Written to fit each scene's length (about 2.5 words a second), for when you reco
 
 ## YouTube version with voice-over
 
+**Published: [https://youtu.be/FCh3OFfJshU](https://youtu.be/FCh3OFfJshU)**
+
 [`youtube/`](youtube/README.md) builds a narrated, roughly 4½-minute cut for YouTube. The voice is Kokoro-82M (open-source, run locally). The animation is time-warped so every caption moment lands on its spoken line. It comes with closed captions (.srt), chapters, a thumbnail and the description. One command: `node docs/explainers/youtube/make-video.mjs`.
 
 ## Using and changing them
