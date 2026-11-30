@@ -24,6 +24,20 @@ The airline, manuals and procedures in this project are **fictional and syntheti
 - Kill a device in the middle and watch the mesh **heal** on a live dashboard.
 - If the brain is out of reach, the question waits as **"Queued: will answer when the brain is in range"** and gets answered as soon as a path exists.
 
+## How the mesh works
+
+Short animations of what happens on the mesh, drawn from behaviour we verified on our devices (sped up; the captions give measured times). All seven scenes, the evidence behind each and a voice-over script are in [`docs/explainers/`](docs/explainers/README.md).
+
+**A question from out of the brain's range** hops to the Pi through other phones, and the answer streams back piece by piece:
+
+![Asking the brain from out of range](docs/explainers/gif/05-ask-the-brain.gif)
+
+**A relay dies mid-answer**, and the answer keeps arriving through the other one, because Ditto syncs over every link:
+
+![Losing a relay mid-answer](docs/explainers/gif/06-relay-fails.gif)
+
+More: [devices find each other](docs/explainers/gif/01-mesh-forms.gif) · [a note travels hop by hop](docs/explainers/gif/02-note-syncs.gif) · [only subscribers relay](docs/explainers/gif/03-relay-rule.gif) · [a late joiner catches up](docs/explainers/gif/04-late-joiner.gif) · [no path yet? the question waits](docs/explainers/gif/07-queued.gif) · [full video (MP4)](docs/explainers/mp4/galley-brain-mesh-explainer.mp4)
+
 ## Architecture
 
 ```mermaid

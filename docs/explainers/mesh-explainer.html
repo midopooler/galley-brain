@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galley Brain: how the mesh works</title>
+<!--
+  Scripted explainer scenes for Galley Brain's Ditto mesh. Every scene is a pure function of time, so render.mjs can
+  step through it frame by frame (MP4/GIF) and the page can also play live for screen recording.
+  Behaviour shown is what we verified (docs/ditto-notes.md): documents sync over every link to devices that
+  subscribe; only subscribers relay; a late joiner catches up; answers stream as small chunks; a dead relay is
+  dropped from the brain's view after 7–10 s while the other path keeps delivering. Animation timing is not to scale;
+  captions give measured times.
+-->
+<style>
+  :root { --navy: #0b1a2e; --card: #13263f; --card2: #18304f; --text: #e8eef6; --dim: #afc0d6; --amber: #f5b041;
+          --mint: #5dd39e; --coral: #ff7a6b; --ble: #5da9ff; --lan: #5dd39e; --p2p: #c792ea; }
+  html, body { margin: 0; background: var(--navy); color: var(--text);
+               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  #wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  svg#stage { width: 100%; height: auto; display: block; background: var(--navy); border-radius: 12px; }
+  body.capture #wrap { padding: 0; max-width: none; }
+  body.capture svg#stage { width: 1280px; height: 720px; border-radius: 0; }
+  body.capture #controls { display: none; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  #controls button { background: var(--card); color: var(--text); border: 1px solid #ffffff22; border-radius: 999px;
+                     padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  #controls button.on { border-color: var(--amber); color: var(--amber); }
+  #controls input[type=range] { flex: 1; min-width: 200px; accent-color: var(--amber); }
+  #controls .t { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 13px; min-width: 90px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <svg id="stage" viewBox="0 0 1280 720" role="img" aria-label="Animated explainer of the Galley Brain mesh"></svg>
+  <div id="controls"></div>
+</div>
+<script>
+'use strict'
+// ------------------------------------------------------------------------------------------------------------------
+// Helpers
+// ------------------------------------------------------------------------------------------------------------------
+const C = { navy: '#0b1a2e', card: '#13263f', card2: '#18304f', text: '#e8eef6', dim: '#afc0d6', amber: '#f5b041',
+            mint: '#5dd39e', coral: '#ff7a6b', ble: '#5da9ff', lan: '#5dd39e', p2p: '#c792ea', grey: '#5b6b80' }
+const TCOLOR = { ble: C.ble, p2p: C.p2p, lan: C.lan }
+const TLABEL = { ble: 'Bluetooth LE', p2p: 'Peer-to-peer Wi-Fi', lan: 'LAN' }
+const HALO = `paint-order="stroke" stroke="#0f2238" stroke-width="5" stroke-linejoin="round"`
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
+const prog = (t, a, b) => clamp((t - a) / (b - a))
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+const easeOut = (x) => 1 - Math.pow(1 - x, 3)
+/** Opacity of something shown from a to b, fading in and out over f seconds. */
+const vis = (t, a, b = Infinity, f = 0.35) => (t < a || t > b ? 0 : Math.min(prog(t, a, a + f), b === Infinity ? 1 : prog(t, b, b - f)))
+const lerp = (a, b, p) => a + (b - a) * p
+const pt = (a, b, p) => ({ x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p) })
+
+function wrap(text, max) {
+  const out = []
+  for (const para of String(text).split('\n')) {
+    let line = ''
+    for (const w of para.split(' ')) {
+      if ((line + ' ' + w).trim().length > max) { if (line) out.push(line); line = w } else line = (line + ' ' + w).trim()
+    }
+    out.push(line)
+  }
+  return out
+}
+function textLines(lines, x, y, size, lh, attrs = '') {
+  return lines.map((l, i) => `<text x="${x}" y="${y + i * lh}" font-size="${size}" ${attrs}>${esc(l)}</text>`).join('')
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Drawing primitives
+// ------------------------------------------------------------------------------------------------------------------
+function backdrop() {
+  // A stylised cabin: nose on the left (forward galley), tail on the right.
+  let s = `<rect width="1280" height="720" fill="${C.navy}"/>`
+  s += `<path d="${CABIN}" fill="#0f2238" stroke="#ffffff14" stroke-width="2"/>`
+  for (let x = 330; x <= 1170; x += 48) {
+    for (const y of [176, 214, 498, 536]) s += `<rect x="${x}" y="${y}" width="34" height="30" rx="7" fill="#ffffff07"/>`
+  }
+  s += `<text x="58" y="383" font-size="13" fill="#ffffff30" font-weight="700" letter-spacing="2">FWD</text>`
+  s += `<text x="1196" y="383" font-size="13" fill="#ffffff30" font-weight="700" letter-spacing="2">AFT</text>`
+  return s
+}
+
+function header(n, title, extra = '') {
+  return `<g>
+    <rect x="28" y="26" width="38" height="38" rx="10" fill="${C.amber}"/>
+    <text x="47" y="52" font-size="20" font-weight="800" text-anchor="middle" fill="${C.navy}">${n}</text>
+    <text x="80" y="53" font-size="27" font-weight="700" fill="${C.text}">${esc(title)}</text>
+    <text x="1252" y="44" font-size="15" text-anchor="end" fill="${C.dim}">Galley Brain · Ditto mesh</text>
+    <text x="1252" y="66" font-size="13" text-anchor="end" fill="#ffffff55">animation not to scale · measured times in captions</text>
+    ${extra}
+  </g>`
+}
+
+function legend(types, x = 80, y = 100) {
+  let s = ''
+  types.forEach((t, i) => {
+    const xx = x + i * 190
+    s += `<line x1="${xx}" y1="${y}" x2="${xx + 26}" y2="${y}" stroke="${TCOLOR[t]}" stroke-width="4" stroke-linecap="round"/>
+          <text x="${xx + 34}" y="${y + 5}" font-size="15" fill="${C.dim}">${TLABEL[t]}</text>`
+  })
+  return s
+}
+
+function caption(t, items) {
+  // items: [{a, b, text}] — shown from a to b (b defaults to the next item's start)
+  let s = ''
+  items.forEach((it, i) => {
+    const b = it.b ?? (items[i + 1] ? items[i + 1].a : Infinity)
+    const o = vis(t, it.a, b, 0.3)
+    if (o <= 0) return
+    const lines = wrap(it.text, 92)
+    const h = 22 + lines.length * 32
+    s += `<g opacity="${o}">
+      <rect x="40" y="${700 - h}" width="1200" height="${h - 8}" rx="14" fill="#000000aa" stroke="#ffffff14"/>
+      ${textLines(lines, 640, 700 - h + 33, 25, 32, `text-anchor="middle" fill="${C.text}" font-weight="500"`)}
+    </g>`
+  })
+  return s
+}
+
+const CABIN = 'M 150 150 L 1160 150 Q 1240 150 1250 250 L 1250 500 Q 1240 600 1160 600 L 150 600 Q 30 600 30 375 Q 30 150 150 150 Z'
+function rangeCircle(o, x, y, r, label = "Brain's Bluetooth range", labelDy = 125) {
+  if (o <= 0) return ''
+  return `<g opacity="${o}">
+    <clipPath id="cabin"><path d="${CABIN}"/></clipPath>
+    <circle cx="${x}" cy="${y}" r="${r}" fill="${C.ble}0f" stroke="${C.ble}55" stroke-width="2" stroke-dasharray="8 8" clip-path="url(#cabin)"/>
+    <text x="${x}" y="${y + labelDy}" font-size="14" text-anchor="middle" fill="${C.ble}cc" ${HALO}>${esc(label)}</text>
+  </g>`
+}
+
+function ripple(t, x, y, t0, color = C.ble) {
+  let s = ''
+  for (let k = 0; k < 3; k++) {
+    const p = prog(t, t0 + k * 0.35, t0 + k * 0.35 + 1.1)
+    if (p <= 0 || p >= 1) continue
+    s += `<circle cx="${x}" cy="${y}" r="${30 + p * 90}" fill="none" stroke="${color}" stroke-width="2" opacity="${(1 - p) * 0.7}"/>`
+  }
+  return s
+}
+
+/** A link between two points; types: ['ble','p2p'] → parallel lines. grow 0..1 draws it from a to b. */
+function link(a, b, types, o = 1, grow = 1, dead = false) {
+  if (o <= 0 || grow <= 0) return ''
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1
+  let s = ''
+  types.forEach((t, i) => {
+    const off = (i - (types.length - 1) / 2) * 8
+    const ox = (-dy / len) * off, oy = (dx / len) * off
+    const e = pt(a, b, grow)
+    s += `<line x1="${a.x + ox}" y1="${a.y + oy}" x2="${e.x + ox}" y2="${e.y + oy}" stroke="${dead ? C.grey : TCOLOR[t]}"
+            stroke-width="4" stroke-linecap="round" opacity="${o * (dead ? 0.6 : 0.9)}" ${dead ? 'stroke-dasharray="6 9"' : ''}/>`
+  })
+  return s
+}
+
+/** Device glyph. kind: 'pi' | 'iphone' | 'android'. */
+function device(d, o = 1, opt = {}) {
+  if (o <= 0) return ''
+  const { x, y } = opt.at ?? d
+  const dead = opt.dead
+  const sc = opt.scale ?? 1
+  const stroke = dead ? C.grey : opt.ring ? C.amber : d.kind === 'pi' ? C.amber : C.mint
+  let body
+  if (d.kind === 'pi') {
+    body = `<rect x="-38" y="-38" width="76" height="76" rx="14" fill="${dead ? '#1a2230' : '#16351f'}" stroke="${stroke}" stroke-width="3"/>
+            <rect x="-14" y="-14" width="28" height="28" rx="4" fill="#0d1f12" stroke="#ffffff30"/>
+            ${[-26, -13, 0, 13, 26].map((v) => `<circle cx="${v}" cy="-30" r="2.2" fill="#e8c46b"/>`).join('')}
+            <text y="7" font-size="16" text-anchor="middle" fill="${C.amber}">◎</text>`
+  } else {
+    const notch = d.kind === 'iphone'
+      ? `<rect x="-7" y="-26" width="14" height="4" rx="2" fill="#000"/>`
+      : `<circle cx="0" cy="-24" r="2.5" fill="#000"/>`
+    body = `<rect x="-19" y="-32" width="38" height="64" rx="9" fill="${dead ? '#1a2230' : '#10302a'}" stroke="${stroke}" stroke-width="3"/>
+            <rect x="-14" y="-27" width="28" height="52" rx="5" fill="${dead ? '#141b26' : '#0b1a2e'}"/>
+            ${notch}
+            <text y="8" font-size="17" font-weight="700" text-anchor="middle" fill="${dead ? C.grey : C.text}">${esc(d.name[0])}</text>`
+  }
+  const r = d.kind === 'pi' ? 46 : 40
+  const label = `<text y="${r + 20}" font-size="17" font-weight="700" text-anchor="middle" fill="${dead ? C.grey : C.text}" ${HALO}>${esc(d.name)}</text>
+                 <text y="${r + 38}" font-size="13" text-anchor="middle" fill="${dead ? C.grey : C.dim}" ${HALO}>${esc(opt.sub ?? d.sub)}</text>`
+  const ring = opt.ring && !dead ? `<circle r="${r + 6}" fill="none" stroke="${C.amber}" stroke-width="3" opacity="0.8"/>` : ''
+  const x_ = dead ? `<g stroke="${C.coral}" stroke-width="5" stroke-linecap="round"><line x1="-16" y1="-16" x2="16" y2="16"/><line x1="16" y1="-16" x2="-16" y2="16"/></g>` : ''
+  const badge = opt.badge ? badgeEl(opt.badge, r, opt.badgeColor) : ''
+  const tag = opt.tag ? `<g transform="translate(0, ${-r - 36})">${pill(opt.tag, opt.tagColor ?? C.dim)}</g>` : ''
+  return `<g transform="translate(${x}, ${y}) scale(${sc})" opacity="${o}">${ring}${body}${x_}${label}${badge}${tag}</g>`
+}
+function pill(text, color) {
+  const w = text.length * 7.4 + 22
+  return `<rect x="${-w / 2}" y="-13" width="${w}" height="26" rx="13" fill="#0b1a2ee6" stroke="${color}" stroke-width="1.5"/>
+          <text y="5" font-size="13" font-weight="600" text-anchor="middle" fill="${color}">${esc(text)}</text>`
+}
+function badgeEl(text, r, color = C.mint) {
+  const w = text.length * 7.6 + 18
+  return `<g transform="translate(${r - 6}, ${-r + 4})"><rect x="${-w / 2}" y="-12" width="${w}" height="24" rx="12" fill="${color}"/>
+          <text y="5" font-size="13" font-weight="700" text-anchor="middle" fill="${C.navy}">${esc(text)}</text></g>`
+}
+
+/** Moving document: kind 'note' | 'question' | 'chunk'. */
+function packet(a, b, p, kind, label = '') {
+  if (p <= 0 || p >= 1) return ''
+  const q = pt(a, b, ease(p))
+  if (kind === 'chunk') {
+    return `<g transform="translate(${q.x}, ${q.y})"><rect x="-16" y="-9" width="32" height="18" rx="9" fill="${C.amber}"/>
+            <text y="4.5" font-size="10.5" font-weight="700" text-anchor="middle" fill="${C.navy}">${esc(label)}</text></g>`
+  }
+  const col = kind === 'question' ? C.amber : C.mint
+  const glyph = kind === 'question'
+    ? `<text y="6" font-size="16" font-weight="800" text-anchor="middle" fill="${C.navy}">?</text>`
+    : `<line x1="-6" y1="-4" x2="6" y2="-4" stroke="${C.navy}" stroke-width="2"/><line x1="-6" y1="1" x2="6" y2="1" stroke="${C.navy}" stroke-width="2"/><line x1="-6" y1="6" x2="3" y2="6" stroke="${C.navy}" stroke-width="2"/>`
+  return `<g transform="translate(${q.x}, ${q.y})"><rect x="-12" y="-15" width="24" height="30" rx="5" fill="${col}"/>${glyph}</g>`
+}
+
+function counter(text, o = 1, color = C.mint) {
+  if (o <= 0) return ''
+  return `<g opacity="${o}" transform="translate(1252, 112)"><text font-size="17" font-weight="700" text-anchor="end" fill="${color}">${esc(text)}</text></g>`
+}
+
+/** Speech-bubble card near a device. */
+function bubble(o, x, y, w, title, lines, color = C.mint) {
+  if (o <= 0) return ''
+  const h = 46 + lines.length * 22
+  return `<g opacity="${o}" transform="translate(${x}, ${y})">
+    <rect width="${w}" height="${h}" rx="12" fill="${C.card}" stroke="${color}" stroke-width="2"/>
+    <text x="16" y="26" font-size="13" font-weight="700" fill="${color}">${esc(title)}</text>
+    ${textLines(lines, 16, 50, 16, 22, `fill="${C.text}"`)}
+  </g>`
+}
+
+/** Phone mock-up of the crew app's Ask screen. */
+function phoneScreen(o, s) {
+  if (o <= 0) return ''
+  const X = 948, Y = 158, W = 286, H = 430
+  const status = s.status ?? ''
+  const stColor = status === 'QUEUED' ? C.amber : C.mint
+  let body = `<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="34" fill="#05101e" stroke="#ffffff40" stroke-width="3"/>
+    <rect x="${X + 12}" y="${Y + 12}" width="${W - 24}" height="${H - 24}" rx="24" fill="${C.navy}"/>
+    <rect x="${X + W / 2 - 40}" y="${Y + 20}" width="80" height="16" rx="8" fill="#000"/>
+    <text x="${X + 30}" y="${Y + 66}" font-size="22" font-weight="800" fill="${C.text}">Ask</text>
+    <text x="${X + W - 28}" y="${Y + 66}" font-size="12" text-anchor="end" fill="${C.dim}">${esc(s.who ?? '')}</text>
+    <rect x="${X + 24}" y="${Y + 80}" width="${W - 48}" height="30" rx="8" fill="${C.card}"/>
+    <text x="${X + 36}" y="${Y + 100}" font-size="13" fill="${s.reachable ? C.mint : C.amber}">${esc(s.banner ?? '')}</text>`
+  if (s.question) {
+    const qLines = wrap(s.question, 30)
+    const aLines = s.answer ? wrap(s.answer, 32).slice(-9) : []
+    const cardH = 40 + qLines.length * 19 + (aLines.length ? 14 + aLines.length * 18 : 0) + (s.source ? 24 : 0)
+    body += `<rect x="${X + 24}" y="${Y + 122}" width="${W - 48}" height="${Math.min(cardH, H - 190)}" rx="10" fill="${C.card}"/>
+      <text x="${X + 36}" y="${Y + 142}" font-size="11" font-weight="800" fill="${stColor}">${esc(status)}</text>
+      <text x="${X + 112}" y="${Y + 142}" font-size="11" fill="${C.dim}">${esc(s.meta ?? '')}</text>
+      ${textLines(qLines, X + 36, Y + 164, 15, 19, `font-weight="600" fill="${C.text}"`)}`
+    if (aLines.length) {
+      const ay = Y + 164 + qLines.length * 19 + 8
+      body += `<line x1="${X + 36}" y1="${ay - 6}" x2="${X + W - 36}" y2="${ay - 6}" stroke="#ffffff22"/>
+        ${textLines(aLines, X + 36, ay + 12, 13.5, 18, `fill="${C.text}"`)}`
+      if (s.streaming) {
+        const last = aLines[aLines.length - 1]
+        body += `<rect x="${X + 38 + last.length * 6.9}" y="${ay + 12 + (aLines.length - 1) * 18 - 12}" width="7" height="14" fill="${C.amber}"/>`
+      }
+      if (s.source) body += `<text x="${X + 36}" y="${ay + 12 + aLines.length * 18 + 6}" font-size="11" fill="${C.dim}">${esc(s.source)}</text>`
+    }
+  }
+  if (s.chips) {
+    const chips = ['Nut allergy procedure', 'AED location']
+    let cx = X + 24
+    chips.forEach((c, i) => {
+      const w = c.length * 7 + 22
+      const on = s.chipPressed && i === 0
+      body += `<rect x="${cx}" y="${Y + H - 78}" width="${w}" height="28" rx="14" fill="${on ? C.mint : '#1d4b3e'}"/>
+        <text x="${cx + w / 2}" y="${Y + H - 59}" font-size="12.5" font-weight="700" text-anchor="middle" fill="${on ? C.navy : C.mint}">${esc(c)}</text>`
+      cx += w + 8
+    })
+  }
+  return `<g opacity="${o}">${body}<text x="${X + W / 2}" y="${Y + H + 24}" font-size="14" text-anchor="middle" fill="${C.dim}">${esc(s.caption ?? '')}</text></g>`
+}
+
+/** Status panel above the brain. */
+function brainPanel(o, lines) {
+  if (o <= 0) return ''
+  const h = 22 + lines.length * 22
+  return `<g opacity="${o}" transform="translate(48, 470)">
+    <rect width="334" height="${h}" rx="12" fill="${C.card}" stroke="${C.amber}" stroke-width="2"/>
+    ${lines.map((l, i) => `<text x="16" y="${28 + i * 22}" font-size="14" fill="${l.color ?? C.text}" opacity="${l.o ?? 1}" ${l.bold ? 'font-weight="700"' : ''}>${esc(l.text)}</text>`).join('')}
+  </g>`
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Sync model: a document spreads from devices that have it to linked devices that subscribe to it.
+// Every linked holder sends at the same moment, so a device with two holder neighbours receives two copies
+// (Ditto syncs over every link; it doesn't pick one route).
+// ------------------------------------------------------------------------------------------------------------------
+function spread({ src, t0, hop, links, alive = () => true, subscribes = () => true, stop = Infinity }) {
+  const arr = { [src]: t0 }
+  const transfers = []
+  let frontier = [src]
+  while (frontier.length) {
+    const next = new Set()
+    for (const u of frontier) {
+      const tu = arr[u]
+      if (tu > stop) continue
+      for (const [a, b] of links) {
+        const v = a === u ? b : b === u ? a : null
+        if (!v || !alive(u, tu) || !alive(v, tu) || !subscribes(v, tu)) continue
+        const tv = tu + hop
+        if (arr[v] === undefined) { arr[v] = tv; next.add(v) }
+        if (Math.abs(arr[v] - tv) < 1e-6) transfers.push({ a: u, b: v, t0: tu, t1: tv })
+      }
+    }
+    frontier = [...next]
+  }
+  return { arr, transfers }
+}
+function drawTransfers(t, nodes, transfers, kind, label, alive = () => true) {
+  return transfers.map((tr) => {
+    if (!alive(tr.a, t) || !alive(tr.b, t)) return ''
+    return packet(nodes[tr.a], nodes[tr.b], prog(t, tr.t0, tr.t1), kind, label)
+  }).join('')
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Cast and scenes
+// ------------------------------------------------------------------------------------------------------------------
+const D = (name, kind, sub, x, y) => ({ name, kind, sub, x, y })
+const ANSWER = 'Tell the purser and the flight deck; record the seat in the cabin log. Make the nut buffer-zone announcement for the rows around seat 14C. Stop serving the mixed-nut snack in that zone; offer pretzels instead.'
+const answerChunks = (() => {
+  const words = ANSWER.split(' ')
+  const out = []
+  for (let i = 0; i < words.length; i += 3) out.push(words.slice(i, i + 3).join(' '))
+  return out
+})()
+const ckey = (i) => 'c' + String(i + 1).padStart(2, '0')
+
+const SCENES = []
+
+// 1 ─ Devices find each other ----------------------------------------------------------------------------------------
+SCENES.push({
+  id: 'mesh-forms', title: 'Devices find each other', duration: 17,
+  render(t) {
+    const N = {
+      pi: D('Galley Brain', 'pi', 'Raspberry Pi', 175, 375),
+      ben: D('Ben', 'android', 'Android', 470, 265),
+      chen: D('Chen', 'iphone', 'iPhone', 470, 485),
+      dee: D('Dee', 'android', 'Android', 765, 375),
+      ana: D('Ana', 'iphone', 'iPhone', 1030, 262),
+      fay: D('Fay', 'iphone', 'iPhone', 1150, 470),
+    }
+    const appear = { pi: 0.3, ben: 3, chen: 4.6, dee: 7.2, ana: 9.6, fay: 10.6 }
+    const L = [
+      ['pi', 'ben', ['ble'], 3.7], ['pi', 'chen', ['ble'], 5.3], ['ben', 'chen', ['ble'], 5.8],
+      ['dee', 'ben', ['ble', 'p2p'], 7.9], ['dee', 'chen', ['ble'], 8.3],
+      ['ana', 'dee', ['ble'], 10.3], ['fay', 'dee', ['ble'], 11.3], ['ana', 'fay', ['ble', 'p2p'], 11.7],
+    ]
+    const hops = { ben: 1, chen: 1, dee: 2, ana: 3, fay: 3 }
+    let s = backdrop() + header(1, 'Devices find each other') + legend(['ble', 'p2p'])
+    s += rangeCircle(vis(t, 1.2), 175, 375, 395)
+    for (const [a, b, ty, t0] of L) s += link(N[a], N[b], ty, 1, easeOut(prog(t, t0, t0 + 0.6)))
+    for (const [k, t0] of Object.entries(appear)) {
+      if (k !== 'pi') s += ripple(t, N[k].x, N[k].y, t0, C.ble)
+      const showHops = t > 12.6 && hops[k]
+      s += device(N[k], vis(t, t0, Infinity, 0.25), {
+        scale: 0.6 + 0.4 * easeOut(prog(t, t0, t0 + 0.35)),
+        tag: showHops ? `${hops[k]} hop${hops[k] > 1 ? 's' : ''}` : undefined,
+        tagColor: hops[k] === 1 ? C.mint : C.amber,
+      })
+    }
+    s += caption(t, [
+      { a: 0.2, text: 'At 35,000 ft there is no internet and no router: just an onboard brain (a Raspberry Pi running a local AI) and the crew\'s phones.' },
+      { a: 3, text: 'Each device advertises over Bluetooth LE and peer-to-peer Wi-Fi. Nearby devices find each other and link up on their own.' },
+      { a: 7.2, text: 'Dee is out of the brain\'s range, so she links to the crew near her. iPhone ↔ Android talk over Bluetooth; two Androids can add Wi-Fi Aware, two iPhones Apple\'s peer-to-peer Wi-Fi.' },
+      { a: 12.6, text: 'The brain sees the whole mesh: devices it reaches directly (1 hop) and devices it reaches only through other phones.' },
+    ])
+    return s
+  },
+})
+
+// 2 ─ A note travels hop by hop ----------------------------------------------------------------------------------------
+SCENES.push({
+  id: 'note-syncs', title: 'A note travels hop by hop', duration: 15,
+  render(t) {
+    const N = {
+      pi: D('Galley Brain', 'pi', 'Raspberry Pi', 175, 375),
+      ben: D('Ben', 'android', 'Android', 470, 265),
+      chen: D('Chen', 'iphone', 'iPhone', 470, 485),
+      dee: D('Dee', 'android', 'Android', 765, 375),
+      ana: D('Ana', 'iphone', 'iPhone', 1055, 300),
+    }
+    const links = [['pi', 'ben'], ['pi', 'chen'], ['ben', 'chen'], ['dee', 'ben'], ['dee', 'chen'], ['ana', 'dee']]
+    const types = { 'dee-ben': ['ble', 'p2p'] }
+    const { arr, transfers } = spread({ src: 'ana', t0: 4, hop: 1.1, links })
+    let s = backdrop() + header(2, 'A note travels hop by hop') + legend(['ble', 'p2p'])
+    for (const [a, b] of links) s += link(N[a], N[b], types[`${a}-${b}`] ?? ['ble'])
+    s += drawTransfers(t, N, transfers, 'note')
+    const have = Object.keys(N).filter((k) => arr[k] !== undefined && t >= arr[k])
+    for (const k of Object.keys(N)) s += device(N[k], 1, { badge: have.includes(k) ? 'note ✓' : undefined, ring: k === 'ana' && t > 1 && t < 4.2 })
+    s += bubble(vis(t, 1.2, 4.6), 905, 380, 300, "ANA'S PHONE · new note", wrap('Seat 14C: nut allergy, meal checked'.slice(0, Math.round(prog(t, 1.5, 3) * 36)), 30))
+    s += counter(`Devices with the note: ${have.length} / 5`, vis(t, 3.6))
+    s += caption(t, [
+      { a: 0.2, text: 'Ana, at the back of the cabin, writes a note on her phone.' },
+      { a: 4, text: 'Ditto syncs the note to every linked device that subscribes to notes. Each one stores a copy and passes it on.' },
+      { a: 7.6, text: 'It reaches the brain three hops away. Measured on our devices: a note crossed two hops in 2.6–3.5 s.' },
+      { a: 11, text: 'No server in the middle: every device now holds its own copy, readable even with the internet off.' },
+    ])
+    return s
+  },
+})
+
+// 3 ─ Only subscribers relay ------------------------------------------------------------------------------------------
+SCENES.push({
+  id: 'relay-rule', title: 'Only subscribers relay', duration: 16,
+  render(t) {
+    const N = {
+      pi: D('Galley Brain', 'pi', 'Raspberry Pi', 175, 375),
+      ben: D('Ben', 'android', 'Android', 470, 375),
+      dee: D('Dee', 'android', 'Android', 765, 375),
+      ana: D('Ana', 'iphone', 'iPhone', 1055, 375),
+    }
+    const links = [['pi', 'ben'], ['ben', 'dee'], ['dee', 'ana']]
+    const deeSubscribes = (tt) => tt >= 8
+    const first = spread({ src: 'ana', t0: 2.6, hop: 1.1, links, subscribes: (v, tt) => v !== 'dee' || deeSubscribes(tt) })
+    const second = spread({ src: 'ana', t0: 8.6, hop: 1.1, links })
+    const arrival = (k) => Math.min(first.arr[k] ?? Infinity, second.arr[k] ?? Infinity)
+    let s = backdrop() + header(3, 'Only subscribers relay') + legend(['ble'])
+    for (const [a, b] of links) s += link(N[a], N[b], ['ble'], 1, 1, false)
+    s += drawTransfers(t, N, first.transfers, 'note') + drawTransfers(t, N, second.transfers, 'note')
+    // Blocked hint on the Ana → Dee link while Dee doesn't subscribe
+    const blockedO = vis(t, 3, 8)
+    if (blockedO > 0) {
+      const m = pt(N.dee, N.ana, 0.5)
+      s += `<g opacity="${blockedO}">
+      <line x1="${N.dee.x + 26}" y1="${N.dee.y}" x2="${N.ana.x - 26}" y2="${N.ana.y}" stroke="${C.coral}" stroke-width="4" stroke-dasharray="7 8"/>
+      <circle cx="${m.x}" cy="${m.y}" r="15" fill="${C.navy}" stroke="${C.coral}" stroke-width="3"/>
+      <g stroke="${C.coral}" stroke-width="3.5" stroke-linecap="round"><line x1="${m.x - 6}" y1="${m.y - 6}" x2="${m.x + 6}" y2="${m.y + 6}"/><line x1="${m.x + 6}" y1="${m.y - 6}" x2="${m.x - 6}" y2="${m.y + 6}"/></g>
+      <g transform="translate(${m.x}, ${m.y + 36})">${pill('not sent', C.coral)}</g>
+    </g>`
+    }
+    for (const k of Object.keys(N)) {
+      const has = t >= arrival(k)
+      s += device(N[k], 1, {
+        badge: has ? 'note ✓' : undefined,
+        tag: k === 'dee' ? (deeSubscribes(t) ? 'subscribes to notes' : 'no notes subscription') : undefined,
+        tagColor: k === 'dee' ? (deeSubscribes(t) ? C.mint : C.coral) : undefined,
+      })
+    }
+    const have = Object.keys(N).filter((k) => t >= arrival(k)).length
+    s += counter(`Devices with the note: ${have} / 4`, vis(t, 2.4), have === 4 ? C.mint : C.amber)
+    s += caption(t, [
+      { a: 0.2, text: 'A device can only pass on documents it stores, and it stores only what its own subscriptions ask for.' },
+      { a: 2.6, text: 'Dee has no subscription to notes, so nobody sends her Ana\'s note, and it can\'t travel past her.' },
+      { a: 8, text: 'Once Dee subscribes, the note flows through her to Ben and on to the brain.' },
+      { a: 12, text: 'That\'s why every Galley Brain device subscribes to notes, questions and answers: any phone can be the relay.' },
+    ])
+    return s
+  },
+})
+
+// 4 ─ A late joiner catches up ----------------------------------------------------------------------------------------
+SCENES.push({
+  id: 'late-joiner', title: 'A device that joins late catches up', duration: 15,
+  render(t) {
+    const start = { x: 1215, y: 560 }, end = { x: 1045, y: 400 }
+    const walk = ease(prog(t, 2, 4.2))
+    const N = {
+      pi: D('Galley Brain', 'pi', 'Raspberry Pi', 175, 375),
+      ben: D('Ben', 'android', 'Android', 470, 265),
+      chen: D('Chen', 'iphone', 'iPhone', 470, 485),
+      dee: D('Dee', 'android', 'Android', 765, 375),
+      eli: D('Eli', 'android', 'Android', end.x, end.y),
+    }
+    const eliAt = pt(start, end, walk)
+    const linked = t >= 4.9
+    let s = backdrop() + header(4, 'A device that joins late catches up') + legend(['ble', 'p2p'])
+    for (const [a, b, ty] of [['pi', 'ben', ['ble']], ['pi', 'chen', ['ble']], ['ben', 'chen', ['ble']], ['dee', 'ben', ['ble', 'p2p']], ['dee', 'chen', ['ble']]]) s += link(N[a], N[b], ty)
+    s += link(N.dee, { x: eliAt.x, y: eliAt.y }, ['ble', 'p2p'], 1, easeOut(prog(t, 4.6, 5.2)))
+    if (t > 4.2) s += ripple(t, end.x, end.y, 4.2, C.ble)
+    const times = [5.6, 6.5, 7.4]
+    const got = times.filter((tt) => t >= tt + 0.9).length
+    times.forEach((tt) => { s += packet(N.dee, eliAt, prog(t, tt, tt + 0.9), 'note') })
+    for (const k of ['pi', 'ben', 'chen', 'dee']) s += device(N[k], 1, { badge: '3 notes' })
+    s += device(N.eli, vis(t, 1.8, Infinity, 0.3), { at: eliAt, badge: linked ? `${got} note${got === 1 ? '' : 's'}` : '0 notes', badgeColor: got === 3 ? C.mint : C.amber })
+    s += caption(t, [
+      { a: 0.2, text: 'Notes, questions and answers are stored on every device. They aren\'t messages that vanish once sent.' },
+      { a: 2, text: 'Eli comes on shift and walks into range of Dee.' },
+      { a: 5, text: "As soon as they link, Dee's phone sends Eli every note his subscriptions ask for. Eli doesn't need to be near the brain." },
+      { a: 9.6, text: 'Same for questions and answers: crew who join late see the whole history, synced from whichever phone is nearest.' },
+    ])
+    return s
+  },
+})
+
+// 5 ─ Asking the brain from out of range ------------------------------------------------------------------------------
+function answerScene(t, opts) {
+  const N = {
+    pi: D('Galley Brain', 'pi', 'Raspberry Pi', 175, 375),
+    ben: D('Ben', 'android', 'Android', 470, 255),
+    chen: D('Chen', 'iphone', 'iPhone', 470, 495),
+    ana: D('Ana', 'iphone', 'iPhone', 765, 375),
+  }
+  const links = [['pi', 'ben'], ['pi', 'chen'], ['ben', 'ana'], ['chen', 'ana']]
+  const alive = (k, tt) => !(opts.killBen !== undefined && k === 'ben' && tt >= opts.killBen)
+  const view = (a, b, tt) => !(opts.dropBen !== undefined && (a === 'ben' || b === 'ben') && tt >= opts.dropBen)
+  let s = backdrop() + rangeCircle(1, 175, 375, 385, "Brain's Bluetooth range", -112)
+  for (const [a, b] of links) {
+    const deadLink = !alive(a, t) || !alive(b, t)
+    s += link(N[a], N[b], ['ble'], view(a, b, t) ? 1 : vis(t, -1, opts.dropBen + 0.6, 0.6), 1, deadLink)
+  }
+  // Question
+  const q = spread({ src: 'ana', t0: opts.askAt, hop: 0.8, links })
+  if (opts.askAt !== undefined) s += drawTransfers(t, N, q.transfers, 'question')
+  // Answer chunks
+  let received = 0
+  const chunkTimes = answerChunks.map((_, i) => opts.answerAt + i * opts.chunkEvery)
+  chunkTimes.forEach((ct, i) => {
+    const sp = spread({ src: 'pi', t0: ct, hop: 0.6, links, alive })
+    s += drawTransfers(t, N, sp.transfers, 'chunk', ckey(i), alive)
+    if (sp.arr.ana !== undefined && t >= sp.arr.ana) received = i + 1
+  })
+  const done = received === answerChunks.length
+  for (const k of Object.keys(N)) {
+    s += device(N[k], 1, { dead: !alive(k, t), sub: !alive(k, t) ? 'switched off' : undefined, ring: k === 'ana' && t >= opts.askAt - 1 && !done })
+  }
+  return { s, N, received, done, qArrBrain: q.arr.pi }
+}
+
+SCENES.push({
+  id: 'ask-the-brain', title: 'Asking the brain from out of range', duration: 22,
+  render(t) {
+    const opts = { askAt: 3.2, answerAt: 7.6, chunkEvery: 0.55 }
+    const { s: body, received, done, qArrBrain } = answerScene(t, opts)
+    let s = body + header(5, 'Asking the brain from out of range') + legend(['ble'])
+    const tq = qArrBrain
+    s += brainPanel(vis(t, tq, Infinity, 0.3), [
+      { text: 'Galley Brain', bold: true, color: C.amber },
+      { text: '✓ Claimed the question', o: vis(t, tq + 0.2) },
+      { text: 'Searching the crew manual…', o: vis(t, tq + 0.8) },
+      { text: '→ allergy-handling › Nut allergy procedure', color: C.mint, o: vis(t, tq + 1.6) },
+      { text: done ? '✓ Answer complete' : 'Writing the answer (local LLM)…', color: done ? C.mint : C.text, o: vis(t, opts.answerAt - 0.3) },
+    ])
+    const asked = t >= 2.6
+    s += phoneScreen(1, {
+      who: 'Ana · seat 14C', reachable: true, banner: 'Brain reachable · 2 hops',
+      chips: !asked || t < 3.4, chipPressed: t >= 2.2 && t < 3.4,
+      question: asked ? 'A passenger is having a reaction to nuts. What is the nut allergy procedure?' : undefined,
+      status: !asked ? '' : t < (tq ?? Infinity) + 0.2 ? 'QUEUED' : done ? 'ANSWERED' : 'ANSWERING', meta: 'Ana · aft · 14C',
+      answer: answerChunks.slice(0, received).join(' '), streaming: received > 0 && !done,
+      source: done ? '[1] allergy-handling › Nut allergy procedure' : '', caption: "Ana's phone",
+    })
+    s += counter(`Answer pieces on Ana's phone: ${received} / ${answerChunks.length}`, vis(t, opts.answerAt), done ? C.mint : C.amber)
+    s += caption(t, [
+      { a: 0.2, text: 'Ana is out of the brain\'s Bluetooth range. She taps a quick question.' },
+      { a: 3.2, text: 'The question syncs through Ben and Chen to the brain, like any other document.' },
+      { a: 5, text: 'The Pi claims it and finds the matching section of the crew manual.' },
+      { a: 7.6, text: 'The answer streams back in small pieces: the brain appends one every ~250 ms, and each piece syncs out through the mesh.' },
+      { a: 13.4, text: 'Measured on our devices: first words on a phone two hops away in 2–7 s; the two hops add about 0.3 s.' },
+      { a: 18.6, text: 'Cited from the manual, generated on the Pi, delivered with no internet.' },
+    ])
+    return s
+  },
+})
+
+// 6 ─ Losing a relay mid-answer ---------------------------------------------------------------------------------------
+SCENES.push({
+  id: 'relay-fails', title: 'Losing a relay mid-answer', duration: 22,
+  render(t) {
+    const opts = { askAt: undefined, answerAt: 0.4, chunkEvery: 0.95, killBen: 6.2, dropBen: 13.5 }
+    const { s: body, received, done } = answerScene(t, opts)
+    let s = body + header(6, 'Losing a relay mid-answer') + legend(['ble'])
+    s += phoneScreen(1, {
+      who: 'Ana · seat 14C', reachable: true, banner: 'Brain reachable · 2 hops',
+      question: 'A passenger is having a reaction to nuts. What is the nut allergy procedure?',
+      status: done ? 'ANSWERED' : 'ANSWERING', meta: 'Ana · aft · 14C',
+      answer: answerChunks.slice(0, received).join(' '), streaming: !done,
+      source: done ? '[1] allergy-handling › Nut allergy procedure' : '', caption: "Ana's phone",
+    })
+    const lagO = vis(t, 6.6, 13.5)
+    if (lagO > 0) s += `<g opacity="${lagO}" transform="translate(320, 160)">${pill("brain's view: Ben still linked", C.dim)}</g>`
+    const dropO = vis(t, 13.5, 18)
+    if (dropO > 0) s += `<g opacity="${dropO}" transform="translate(320, 160)">${pill('Ben dropped from the mesh view (7–10 s, measured)', C.amber)}</g>`
+    s += caption(t, [
+      { a: 0.2, text: 'An answer is streaming to Ana through two relays, Ben and Chen.' },
+      { a: 2.6, text: 'Ditto doesn\'t pick one route: each piece syncs over every link, so both relays carry it.' },
+      { a: 6.2, text: 'Ben\'s phone dies in the middle of the answer.' },
+      { a: 8.2, text: 'The answer keeps arriving through Chen. Nothing restarts and nothing is lost.' },
+      { a: 13.5, text: 'The brain notices Ben has gone 7–10 s later (measured on our devices). The answer never waited for it.' },
+      { a: 18, text: 'It works because the second path already existed: keep crew phones in range of more than one other device.' },
+    ])
+    return s
+  },
+})
+
+// 7 ─ Queued until there's a path -------------------------------------------------------------------------------------
+SCENES.push({
+  id: 'queued', title: 'No path yet? The question waits', duration: 20,
+  render(t) {
+    const benFrom = { x: 470, y: 660 }, benTo = { x: 470, y: 375 }
+    const benAt = pt(benFrom, benTo, ease(prog(t, 6, 8)))
+    const N = {
+      pi: D('Galley Brain', 'pi', 'Raspberry Pi', 175, 375),
+      ben: D('Ben', 'android', 'Android', benTo.x, benTo.y),
+      ana: D('Ana', 'iphone', 'iPhone', 765, 375),
+    }
+    const B = { ...N.ben, x: benAt.x, y: benAt.y }
+    const NN = { ...N, ben: B }
+    const linkPi = easeOut(prog(t, 8.3, 8.9)), linkAna = easeOut(prog(t, 8.6, 9.2))
+    let s = backdrop() + header(7, 'No path yet? The question waits') + legend(['ble']) + rangeCircle(1, 175, 375, 385, "Brain's Bluetooth range", -112)
+    s += link(N.pi, B, ['ble'], 1, linkPi) + link(B, N.ana, ['ble'], 1, linkAna)
+    // Question waits at Ana, then hops Ana → Ben → Pi once the links exist
+    const tq = 9.6
+    s += packet(N.ana, B, prog(t, tq, tq + 0.8), 'question') + packet(B, N.pi, prog(t, tq + 0.8, tq + 1.6), 'question')
+    const answerAt = tq + 3.2
+    let received = 0
+    answerChunks.forEach((_, i) => {
+      const ct = answerAt + i * 0.3
+      s += packet(N.pi, B, prog(t, ct, ct + 0.5), 'chunk', ckey(i)) + packet(B, N.ana, prog(t, ct + 0.5, ct + 1), 'chunk', ckey(i))
+      if (t >= ct + 1) received = i + 1
+    })
+    const done = received === answerChunks.length
+    s += device(N.pi, 1)
+    s += device(N.ben, vis(t, 5.8, Infinity, 0.3), { at: B })
+    s += device(N.ana, 1, { ring: t >= 1.2 && !done, badge: t >= 2.2 && t < tq ? 'queued' : undefined, badgeColor: C.amber })
+    const asked = t >= 2.2
+    s += phoneScreen(1, {
+      who: 'Ana · seat 14C', reachable: t >= 9.2, banner: t >= 9.2 ? 'Brain reachable · 2 hops' : 'Brain not in range · question queued',
+      question: asked ? 'Where is the AED?' : undefined,
+      status: !asked ? '' : t < tq + 1.8 ? 'QUEUED' : done ? 'ANSWERED' : 'ANSWERING', meta: 'Ana · aft · 14C',
+      answer: received ? 'Forward galley, stowage F3: the yellow-labelled locker above the forward trolley bay, beside door 1L.'.split(' ').slice(0, Math.ceil(received * 1.4)).join(' ') : '',
+      streaming: received > 0 && !done, source: done ? '[1] medical-equipment › AED: location and use' : '', caption: "Ana's phone",
+    })
+    s += caption(t, [
+      { a: 0.2, text: 'Ana has no path to the brain: nobody between them is in range.' },
+      { a: 2.2, text: 'She asks anyway. The question is saved on her phone and marked "queued".' },
+      { a: 6, text: 'Ben walks up the aisle and links to both of them.' },
+      { a: 9.6, text: 'The moment a path exists, the waiting question syncs to the brain and the answer streams back.' },
+      { a: 16, text: 'Offline-first: nothing is lost while the mesh is broken. It just waits for a path.' },
+    ])
+    return s
+  },
+})
+
+// Title card used by the full video ------------------------------------------------------------------------------------
+SCENES.unshift({
+  id: 'title', title: 'How the Galley Brain mesh works', duration: 4, hidden: true,
+  render(t) {
+    const o = vis(t, 0.2, 3.8, 0.5)
+    return backdrop() + `<g opacity="${o}">
+      <text x="640" y="320" font-size="54" font-weight="800" text-anchor="middle" fill="${C.text}">How the Galley Brain mesh works</text>
+      <text x="640" y="372" font-size="24" text-anchor="middle" fill="${C.dim}">An offline AI assistant for cabin crew, syncing over a Ditto peer-to-peer mesh</text>
+      <text x="640" y="430" font-size="17" text-anchor="middle" fill="#ffffff66">Fictional airline · synthetic crew manuals · behaviour verified on real devices</text>
+    </g>`
+  },
+})
+
+// ------------------------------------------------------------------------------------------------------------------
+// Player (interactive) and capture hook (render.mjs)
+// ------------------------------------------------------------------------------------------------------------------
+const stage = document.getElementById('stage')
+const params = new URLSearchParams(location.search)
+let current = SCENES.find((s) => s.id === params.get('scene')) ?? SCENES[1]
+let t = 0, playing = !params.has('capture'), last = null
+
+window.renderAt = (time) => { t = time; stage.innerHTML = current.render(time) }
+window.selectScene = (id) => { current = SCENES.find((s) => s.id === id); window.renderAt(0); return current.duration }
+window.SCENE_LIST = SCENES.map((s) => ({ id: s.id, title: s.title, duration: s.duration }))
+
+if (params.has('capture')) {
+  document.body.classList.add('capture')
+  window.renderAt(0)
+} else {
+  const ctl = document.getElementById('controls')
+  const visible = SCENES.filter((s) => !s.hidden)
+  ctl.innerHTML = visible.map((s, i) => `<button data-id="${s.id}">${i + 1}. ${esc(s.title)}</button>`).join('') +
+    `<button id="pp">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0"><span class="t" id="tt"></span>`
+  const mark = () => ctl.querySelectorAll('button[data-id]').forEach((b) => b.classList.toggle('on', b.dataset.id === current.id))
+  ctl.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return
+    if (b.id === 'pp') { playing = !playing; b.textContent = playing ? 'Pause' : 'Play'; return }
+    current = SCENES.find((s) => s.id === b.dataset.id); t = 0; mark()
+  })
+  document.getElementById('scrub').addEventListener('input', (e) => { t = (e.target.value / 1000) * current.duration; window.renderAt(t) })
+  const loop = (now) => {
+    if (last !== null && playing) {
+      t += (now - last) / 1000
+      if (t > current.duration) {                                   // play scenes in order, then loop
+        const i = visible.indexOf(current)
+        current = visible[(i + 1) % visible.length]; t = 0; mark()
+      }
+    }
+    last = now
+    window.renderAt(t)
+    document.getElementById('scrub').value = Math.round((t / current.duration) * 1000)
+    document.getElementById('tt').textContent = `${t.toFixed(1)} / ${current.duration} s`
+    requestAnimationFrame(loop)
+  }
+  mark(); requestAnimationFrame(loop)
+}
+</script>
+</body>
+</html>
