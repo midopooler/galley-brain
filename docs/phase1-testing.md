@@ -17,7 +17,7 @@ cd ~/Desktop/ditto/brain && npm install
 
 ### Pixel 9a (Android)
 1. On the phone: Settings → About phone → tap **Build number** 7 times, then Settings → System → Developer options → **USB debugging** on.
-2. Open `~/Desktop/ditto/android` in Android Studio (Meerkat 2024.3 or newer; yours is 2024.2, so update first), plug in the Pixel and press **Run**.
+2. Open `~/Desktop/ditto/android` in Android Studio **Meerkat (2024.3.1) or newer**, plug in the Pixel and press **Run**. Older versions (e.g. 2024.2 Ladybug) fail Gradle sync with "Latest supported version is AGP 8.8.0" and show "Add Configuration" instead of **app**. If Studio offers to upgrade the Android Gradle Plugin, decline: versions are pinned on purpose.
    - Or from the terminal, with the phone plugged in:
 ```bash
 cd ~/Desktop/ditto/android && ./gradlew installDebug

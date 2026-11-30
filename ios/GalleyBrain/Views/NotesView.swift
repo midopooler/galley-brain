@@ -7,6 +7,7 @@ struct NotesView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
+                MeshSummary().frame(maxWidth: .infinity, alignment: .leading)
                 if store.notes.isEmpty {
                     MessageView(title: "No notes yet", message: "Incident and handover notes from any crew device appear here, even with no internet.")
                 }
@@ -17,7 +18,6 @@ struct NotesView: View {
         .background(Theme.navy)
         .navigationTitle("Galley Brain")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { MeshSummary() }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { composing = true } label: { Label("Note", systemImage: "square.and.pencil") }
             }

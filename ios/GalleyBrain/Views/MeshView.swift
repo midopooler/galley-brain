@@ -7,6 +7,7 @@ struct MeshView: View {
     var body: some View {
         let cfg = store.config
         List {
+            Section { MeshSummary() }
             Section("This device") {
                 let me = store.mesh?.local
                 row("Name", me?.name ?? "…")
@@ -42,7 +43,6 @@ struct MeshView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.navy)
         .navigationTitle("Mesh")
-        .toolbar { ToolbarItem(placement: .topBarLeading) { MeshSummary() } }
     }
 
     private func row(_ label: String, _ value: String) -> some View {

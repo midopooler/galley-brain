@@ -9,6 +9,7 @@ struct AskView: View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(spacing: 10) {
+                    MeshSummary().frame(maxWidth: .infinity, alignment: .leading)
                     BrainBanner()
                     if store.questions.isEmpty {
                         Text("Ask the onboard brain anything in the crew manual. Questions sync to every crew device.")
@@ -35,7 +36,6 @@ struct AskView: View {
         }
         .background(Theme.navy)
         .navigationTitle("Ask")
-        .toolbar { ToolbarItem(placement: .topBarLeading) { MeshSummary() } }
     }
 }
 

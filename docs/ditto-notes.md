@@ -308,6 +308,10 @@ Things we ran, not just read:
 | Xcode 16.4 (Swift 6.1.2) vs DittoSwift 5.2.0 (built with Swift 6.2.4) | Typechecking against the module interface works, but Ditto requires Xcode 26.2+, and deploying to iOS 26 devices needs Xcode 26 anyway. |
 | JS `store.execute(query, args)` typing | TypeScript `interface` types aren't assignable to `DQLQueryArguments`; use `type` aliases for document shapes. |
 | Node startup | The SDK prints a cosmetic `some trace filter directives would enable traces that are disabled statically` warning even with `RUST_LOG` unset. |
+| **iPhone 15 Pro (iOS 26, Xcode 27.2 build) ↔ Node peer on a Mac with only AWDL enabled**, both `SmallPeersOnly` | Linked as `P2PWiFi` about 3 s after the Mac peer started. A note posted on the Mac (no LAN, no cloud upload) appeared on the iPhone; the Mac's fresh store got the iPhone's notes. The iPhone's presence dropped the Mac about 5 s after it quit. |
+| Sync scopes direction | `SmallPeersOnly` controls what a device **sends**. A `SmallPeersOnly` device online still **downloads** documents that *other* peers uploaded to Ditto Server (our iPhone pulled notes an emulator test had uploaded). Matches the docs: scopes "control how documents on a device flow out". |
+| Capturing a physical iPhone's screen | Xcode 27: `xcrun devicectl device capture screenshot --device <UDID> --destination shot.png`. Useful for scripted demo checks. |
+| Android Studio 2024.2 (Ladybug) + AGP 8.9.3 | Gradle sync fails: "Latest supported version is AGP 8.8.0", so no run configuration appears. Needs Android Studio Meerkat (2024.3.1) or newer. |
 
 ## 16. Open questions (Ditto-specific)
 
