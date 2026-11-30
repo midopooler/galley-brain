@@ -47,3 +47,6 @@ xcuserdata/
 
 # Kotlin 2.x build state
 android/.kotlin/
+
+# Local drafts for posts and emails (not part of the project)
+launch/
