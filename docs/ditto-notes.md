@@ -324,6 +324,18 @@ Things we ran, not just read:
 | Android Studio 2026.2 upgrade assistant | Adds `gradle-daemon-jvm.properties` pinned to **JetBrains** JDK 21 with no download URL, so sync fails on Apple silicon ("No defined toolchain download url for MAC_OS on aarch64"). Fix: `./gradlew updateDaemonJvm --jvm-version=17` (no vendor), with the foojay resolver plugin in `settings.gradle.kts`. |
 | Android Studio 2024.2 (Ladybug) + AGP 8.9.3 | Gradle sync fails: "Latest supported version is AGP 8.8.0", so no run configuration appears. Needs Android Studio Meerkat (2024.3.1) or newer. |
 
+## 16b. Verified in Phases 2–4 (2026-11-30)
+
+| What | Result |
+| - | - |
+| **DQL field paths** (Node 5.2.0, local store: `smallPeersOnly`, no licence, sync not started) | `SET m.abc_1 = …` works. `SET m.pi-galley = …` fails: *"DQL parser error: Unexpected token -"*. `SET m.1abc = …` fails (parser error). **Backtick-quoted** segments work: ``SET m.`pi-galley` = …`` and ``SET m.`1abc` = …`` store the keys `pi-galley` and `1abc`. |
+| `INSERT` of an `_id` that already exists | The default (`FAIL`) throws *"Insert failed … Document CRDT error"*. `ON ID CONFLICT DO NOTHING` succeeds with 0 mutated documents, so client retries are idempotent. |
+| Subscription with `ORDER BY` / `LIMIT` | `registerSubscription` throws *"Unsupported feature: Limit or Order by"*; the same query works in `execute` and observers (§6 confirmed). |
+| `result.mutatedDocumentIDsV2()` (JS) | Lists the documents an `INSERT`/`UPDATE`/`DELETE` changed; `.length` gives the count. |
+| Streaming text as MAP keys (Phase 2) | The brain appends `UPDATE answers SET chunks.c0007 = :piece, chunkCount = 8 WHERE _id = :id` every ~250 ms or 16 tokens; phones 2 hops away over BLE rendered it live, with ~0.2–0.3 s added by the hops ([streaming.md](streaming.md)). **Not verified:** whether each update ships only the new key over the wire. |
+| Relay lost mid-stream (Phase 3 rehearsal, all-BLE mesh, phones in airplane mode) | Mac relay killed (SIGKILL) or Pixel Bluetooth turned off early in an answer: the brain's presence graph dropped it after 9.9 s and 6.7 s, and the asker 2 hops away still got the whole answer through the other relay ([DEMO.md](../DEMO.md#rehearsal-results-2026-11-30)). |
+| Docs for AI assistants | Ditto runs a docs **MCP server at `https://docs.ditto.live/mcp`** (API reference, examples, anti-patterns), plus `https://docs.ditto.live/llms.txt` and a raw-Markdown export of every page (append `.md`). [docs: Connect AI Assistants](https://docs.ditto.live/home/mcp-integration) |
+
 ## 16. Open questions (Ditto-specific)
 
 1. Can we get an **offline license token** for a portfolio/demo database? (Portal → Connect tab, or Ditto support/DevRel.) It decides between Mode A and Mode B.

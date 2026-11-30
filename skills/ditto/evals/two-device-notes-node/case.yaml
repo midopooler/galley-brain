@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: two-device-notes-node
+expected_outcome: |
+  A small Node.js + TypeScript CLI that opens Ditto v5 with DittoConfig and a connect mode, signs in through an
+  expiration handler before starting sync, subscribes to the notes collection, renders notes from a store observer,
+  inserts notes idempotently, keeps notes off Ditto Server with a SmallPeersOnly sync scope applied before sync starts,
+  reads credentials from a gitignored .env whose variable names don't start with DITTO_, and documents how to run two
+  peers and prove the sync was peer to peer.
