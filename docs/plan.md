@@ -205,9 +205,9 @@ After each phase: commit, update README, stop and send you a test checklist.
 
 ## 10. Open questions for you (blocking Phase 1)
 
-**Hardware confirmed so far (2026-11-29):** Raspberry Pi 5 (CanaKit, 128 GB SD; RAM and OS still unknown; onboard Bluetooth 5.0) · Pixel 9a (latest Android) · iPhone 15 Pro (latest iOS 26.x, so Xcode 26.x is needed to deploy) · MacBook Air M1 · M4 Pro Mac. That's 5 possible mesh nodes; 1–3 cheap extra Android phones are needed for the 6+ device demo.
+**Hardware confirmed so far (2026-11-29):** Raspberry Pi 5 **8 GB** (CanaKit, 128 GB SD) on Raspberry Pi OS Lite 64-bit (Debian 13 trixie), BlueZ 5.82, glibc 2.41, reachable as `galley-brain.local` (see [pi-setup.md](pi-setup.md)) · Pixel 9a (latest Android) · iPhone 15 Pro (latest iOS 26.x, so Xcode 26.x is needed to deploy) · MacBook Air M1 · M4 Pro Mac. That's 5 possible mesh nodes; 1–3 cheap extra Android phones are needed for the 6+ device demo.
 
-1. **Hardware**: Pi 5 RAM (2/4/8/16 GB) and OS once it's flashed.
+1. ~~**Hardware**~~: answered (Pi 5 8 GB, Raspberry Pi OS Lite 64-bit).
 2. **Ditto Portal**: please create a database (free account) and put the **Database ID, URL and development token** in a local `.env` (I'll give you the exact file). Without them nothing can sync, even in tests. OK to start Phase 1 in Mode A?
 3. **Offline license token**: can you request one (Portal → Connect tab; it needs the "Access offline-only licenses" permission, or ask Ditto support or your DevRel contact)? That unlocks the real air-gapped story.
 4. **Toolchain upgrades**: OK for you to upgrade Xcode to 26.2+ and Android Studio to current, and install the Android API 36 platform? (I won't do these myself.)
