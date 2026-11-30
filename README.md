@@ -4,16 +4,18 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 2 (the brain) done and verified on real devices:** a question asked on an iPhone 2 hops from the Raspberry Pi gets a streamed, cited answer (first words in about 2–6 s). Phase 1 (mesh skeleton) is also done. Android and iOS apps sync crew notes and questions offline and show a live mesh debug view. A Node "mesh probe" lets a laptop join the mesh. The brain (LLM + RAG) is Phase 2. See [`docs/plan.md`](docs/plan.md) and the verified Ditto v5.2 notes in [`docs/ditto-notes.md`](docs/ditto-notes.md).
+> **Status: Phase 3 (demo polish) done.** A question asked on an iPhone 2 hops from the Raspberry Pi gets a streamed, cited answer (first words in about 2–6 s). The brain serves a live mesh dashboard showing the path an answer takes, with simulated range for table-top demos. The apps have one-tap quick questions. How to run and film the demo: [`DEMO.md`](DEMO.md). The router-off rehearsal and the mid-answer "kill a node" step still need a run on hardware. Plan: [`docs/plan.md`](docs/plan.md). Verified Ditto v5.2 notes: [`docs/ditto-notes.md`](docs/ditto-notes.md).
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
-<p>
-  <img src="docs/images/android-notes.png" width="260" alt="Notes from an Android device and a Node peer, synced over the mesh">
-  <img src="docs/images/android-mesh.png" width="260" alt="Mesh debug screen: this device, transports, peers and links">
-</p>
+<img src="docs/images/dashboard-2hop.png" alt="Mesh dashboard: the brain, a Pixel linked directly, and an iPhone 2 hops away; the relayed path is lit while an answer streams in, with its manual section">
 
-*Android app (emulator) syncing with a Node peer on a Mac. Device screenshots with Bluetooth links come after the Phase 1 field test.*
+*The mesh dashboard while an answer streams to an iPhone that can only reach the Pi through the Pixel ("gwen"). The iPhone's direct link is refused with simulated range.*
+
+<p>
+  <img src="docs/images/iphone-ask.png" width="260" alt="iPhone Ask screen: brain reachable at 2 hops, a cited answer, and quick-question chips">
+  <img src="docs/images/android-mesh.png" width="260" alt="Android mesh debug screen: this device, transports, peers and links">
+</p>
 
 ## What it will show
 
@@ -37,7 +39,7 @@ flowchart LR
 | [`android/`](android) | Kotlin 2.3, Jetpack Compose, Ditto Kotlin SDK 5.2.0 | ✅ Phase 1 |
 | [`ios/`](ios) | SwiftUI (Swift 6), Ditto Swift SDK 5.2.0 via SwiftPM | ✅ Phase 1 (needs Xcode 26.2+ to deploy) |
 | [`brain/`](brain) | Node 26 + TypeScript, Ditto JS SDK 5.2.0, llama.cpp (Qwen2.5-1.5B-Instruct Q4_0 + bge-small), RAG over the manuals; `setup.sh` installs it on a Pi | ✅ Phase 2 |
-| `dashboard/` | Live presence graph | Phase 3 |
+| [`dashboard/`](dashboard) | Live mesh graph, Q&A feed and demo controls. Plain HTML/JS served by the brain over Server-Sent Events (no internet or build step) | ✅ Phase 3 |
 | [`manuals/`](manuals) | Synthetic crew manuals for the fictional airline Aerolume | ✅ |
 
 **How the data moves:** every device subscribes to `notes`, `questions` and `answers` (Ditto only relays documents a device itself subscribes to, so this is what makes multi-hop work). Each device scopes these collections to `SmallPeersOnly`, so no app data is uploaded to Ditto Server. With the internet off, everything you see on another device came over the mesh. Details in [`docs/plan.md`](docs/plan.md) §3.
@@ -56,7 +58,7 @@ You need a free [Ditto Portal](https://portal.ditto.live) database. Copy `.env.e
 ./brain/setup.sh   # on the Pi: Node, llama.cpp, models (all pinned + checksummed), Bluetooth settings, systemd services
 journalctl -u galley-brain -f
 ```
-To make a phone reach the brain only through other devices on a table, write `{"denyPeers": ["<crew name>"]}` to `/var/lib/galley-brain/topology.json` (applied live).
+**Dashboard:** open `http://galley-brain.local:8787` on a laptop. To make a phone reach the brain only through other devices on a table, untick it under *Simulated range* (this writes `/var/lib/galley-brain/topology.json`, which you can also edit by hand). With the router off, connect the laptop to the Pi with an Ethernet cable: see [DEMO.md](DEMO.md#dashboard-without-the-router).
 
 **Mesh probe (any Mac/Linux with Node 22.18+)**
 ```bash
@@ -90,8 +92,8 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | 0 | Research + plan | ✅ |
 | 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ verified on Pixel 9a + iPhone 15 Pro + Mac |
 | 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | ✅ 2-hop answer verified ([streaming.md](docs/streaming.md)) |
-| 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | next |
-| 4 | Ditto agent skill (`skills/ditto/`) | |
+| 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | ✅ dashboard and quick questions tested on devices; router-off rehearsal pending |
+| 4 | Ditto agent skill (`skills/ditto/`) | next |
 
 ## Limitations (so far)
 
@@ -99,6 +101,8 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 - Development mode gives every device full read/write access to the database. That's fine for synthetic demo data, not for production.
 - The development token is compiled into the demo apps. Don't publish these builds.
 - iOS restricts Bluetooth for background apps; keep the app in the foreground on relay iPhones.
+- **The dashboard has no login.** Anyone who can reach the Pi on port 8787 can change the simulated range or delete all demo data. Run it only on a network you control (or the direct cable in DEMO.md).
+- Answers come from a small (1.5B) model and occasionally condense a step, for example dropping a condition. Each answer lists the manual section it used; that section is the authority.
 
 ## Licenses
 

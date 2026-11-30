@@ -1,0 +1,159 @@
+# Galley Brain demo
+
+How to run the live demo and film the 2-minute video: a question asked on a phone that **can't reach the Raspberry Pi directly** gets a cited answer that **streams in through other crew devices**, with the internet and the router off. Then a relay device is switched off mid-answer and the answer keeps coming.
+
+Everything here is fictional: Aerolume is not a real airline, and the manuals are synthetic. Say so on screen.
+
+## What you need
+
+| Item | Notes |
+| - | - |
+| Raspberry Pi 5 running the brain | `brain/setup.sh` done ([docs/pi-setup.md](docs/pi-setup.md)). Fan fitted (the CanaKit case fan is fine). |
+| 3 or more crew devices with the app | Android and/or iPhone. The full "wow" version uses 5 (6+ devices with the Pi). The minimum for the kill-a-node step is 3: one asker and two relays. |
+| A laptop for the dashboard | Shows the brain's live view of the mesh. Connects to the Pi with an Ethernet cable (see [Dashboard without the router](#dashboard-without-the-router)). The laptop is not part of the mesh unless you also run the mesh probe on it. |
+| Ethernet cable (+ USB-C adapter for a Mac) | Laptop ↔ Pi, for the dashboard only. |
+| Power for everything | Phones lose charge quickly with Bluetooth and the screen always on. |
+
+**The Mac as a crew node.** If you're short of phones, the Mac can be a relay with the mesh probe (`cd brain && npm run probe -- --name "Mac galley" --offline`). Run it from macOS **Terminal**, not from an editor's built-in terminal, so macOS can ask for Bluetooth and Local Network permission. Without Bluetooth it can still link to iPhones over Apple P2P Wi-Fi (AWDL), but not to the Pi or Android phones.
+
+## The day before
+
+1. **Every device must sign in online once.** Open the app on every phone (and the brain and probe) with internet on. The development sign-in lasts about 3 days, after which a device has to come online again ([ditto-notes §3](docs/ditto-notes.md#3-identity-auth-and-licensing-in-v5-the-big-one)).
+2. Install the latest builds (`cd android && ./gradlew installDebug`; for iOS, run from Xcode).
+3. In each app, set the **crew name** and **zone** on first launch. Use short, distinct names you can read on the dashboard (e.g. "Ana", "Ben", "Chen").
+4. Set up the dashboard cable link once ([below](#dashboard-without-the-router)) and check you can open it.
+5. Optional: clear old test data with **Reset demo data** on the dashboard. This deletes **all** notes, questions and answers on every connected device and can't be undone.
+
+## Table layout
+
+All devices on one table are well within Bluetooth range of each other, so "out of range" is **simulated**: the dashboard's *Simulated range* list makes the brain refuse direct links to the devices you untick. Their traffic then has to hop through other crew devices. Links between crew devices are never blocked. Say this in the video; don't present a table-top demo as real distance.
+
+```
+   FORWARD                                                        AFT
+ ┌───────────────────────────────────────────────────────────────────┐
+ │  [Pi brain]      [R1 relay]                         [A asker]     │
+ │   + fan          ticked                             UNTICKED      │
+ │                                                                   │
+ │  [laptop:        [R2 relay]        [C crew]         [D crew]      │
+ │   dashboard]     ticked            ticked           UNTICKED      │
+ └───────────────────────────────────────────────────────────────────┘
+        ▲ Ethernet cable from laptop to Pi (dashboard only)
+```
+
+| Device | Role | Simulated range | What it shows during the demo |
+| - | - | - | - |
+| Raspberry Pi | Brain | — | Nothing (headless). Its view is the dashboard. |
+| R1 | Relay 1 | ticked (direct link to the Pi) | Ask tab: the answer arrives here too, as on every device. |
+| R2 | Relay 2 | ticked | Same. Must also link to A, so the answer survives R1 going away. |
+| A | **Asker** | **unticked** (2 hops) | Ask tab, **this is the hero phone**: film over the shoulder. |
+| C, D | Extra crew | C ticked, D unticked | Notes tab: notes appear here within seconds. D shows a second 2-hop device. |
+
+With only 3 crew devices, use A, R1 and R2 and skip C and D.
+
+## Before you start filming
+
+1. Router **off** (unplug it). The Pi loses its Wi-Fi network; that's expected.
+2. On every phone: **airplane mode on, then Bluetooth on and Wi-Fi on** (not joined to any network). Screen auto-lock **off**. iOS restricts Bluetooth for background apps, so keep the app **open in the foreground** on every iPhone. On Android, enable *Developer options → Stay awake* while charging.
+3. Open the dashboard on the laptop. Untick **A** and **D**. Within a few seconds they move to the outer ring ("2 hops via …").
+4. **Warm up the links.** Add a note on A ("Pre-flight check") and wait until it shows on every device. The first sync after a Bluetooth reconnect has sometimes taken 1.5 to 2 minutes; once links are warm, a note crosses 2 hops in about 3 s ([phase1-testing.md](docs/phase1-testing.md#results-first-hardware-run-2026-11-30)).
+5. On the dashboard, check that **both R1 and R2 have a line to A**. Ditto's docs say it keeps the links it already has and doesn't open a new Bluetooth link as a fallback when a Wi-Fi link drops ([ditto-notes §8](docs/ditto-notes.md#8-transports)). Don't count on a new link appearing mid-demo: the second path must already exist before you switch R1 off.
+
+Set the simulated range **before** warming up (step 3 before step 4). Every range change makes the brain restart its radios for about 1.5 s so links are re-made under the new rules. With the router off those are all Bluetooth links, so a change can bring back the slow first sync.
+6. Check the Pi temperature chip on the dashboard is not amber or red. It reached 76 °C during a model benchmark; if it's hot, wait a minute between questions.
+
+## Demo script (about 4 minutes live)
+
+| # | Do | Say (roughly) | Expect |
+| - | - | - | - |
+| 1 | Show the unplugged router and a phone's airplane-mode icon. | "No internet and no router. The phones are in airplane mode with Bluetooth on." | — |
+| 2 | Point at the dashboard. | "This is what the onboard brain sees: every crew device and how it's linked. Blue lines are Bluetooth." | All devices on the graph. A and D on the outer ring. |
+| 3 | On C, add a note "Seat 14C: nut allergy, meal checked". | "Anything crew write syncs to everyone, device to device." | The note appears on all phones within a few seconds. |
+| 4 | On **A**, type seat **14C**, then tap the **Nut allergy procedure** chip. | "This phone is out of the brain's range. Its question hops through other crew devices to the Pi." | Question shows QUEUED → ANSWERING. On the dashboard the path brain → relay → A lights up amber. First words in about 2–6 s. |
+| 5 | Let the answer finish. Point at the sources and timing line. | "It's a small model running on the Pi, answering only from the crew manual, and it shows which section it used." | Numbered steps; source "allergy-handling › Nut allergy procedure"; first-words and tokens-per-second figures. |
+| 6 | On A, tap **Anaphylaxis**. When the answer starts streaming, switch **R1** off (airplane mode with Bluetooth off, or power it down). | "Now let's lose a device in the middle of the answer." | R1 goes grey on the dashboard. The highlighted path moves to R2 and the answer keeps streaming on A. |
+| 7 | Optional, only if rehearsed: untick every device on the dashboard, ask on A, then tick R2 again. | "If the brain is out of reach, the question waits, and gets answered as soon as there's a path." | QUEUED until R2 is ticked, then it streams. Each range change re-makes the Bluetooth links, which can take a while (see [Before you start filming](#before-you-start-filming)). |
+| 8 | Turn R1 back on. Tick every device on the dashboard. | — | R1 rejoins. Simulated range is off. |
+
+**What's actually happening in step 6.** Ditto doesn't send the answer down one fixed route. Every device syncs with every device it's linked to, and relays forward the answer because they also subscribe to it. When R1 disappears, A should keep receiving the remaining parts of the answer from R2. This step has **not been run on hardware yet**: rehearse it before filming. The amber line on the dashboard is one shortest path drawn for the viewer, not a route Ditto chose. Ditto's docs say v5 stops trying to reach a crashed peer in under 15 s ([ditto-notes §8](docs/ditto-notes.md#8-transports)), so R1 may take that long to go grey even though A never stops receiving.
+
+## 2-minute video shot list
+
+Record the phones' screens (iOS Control Center screen recording; Android quick-settings Screen record), the dashboard (QuickTime screen recording on the Mac), and the table with a camera. Clap once on camera at the start of each take to line up the recordings.
+
+| Time | Shot | On screen | Caption / voice-over |
+| - | - | - | - |
+| 0:00–0:08 | Wide: the table. Hand unplugs the router. | Pi, phones, laptop. | "35,000 ft. No internet." |
+| 0:08–0:15 | Close-up: a phone's status bar. | Airplane mode, Bluetooth on. | "Crew phones in airplane mode." |
+| 0:15–0:25 | Dashboard, full screen. | Live mesh graph, Pi at the centre. | "An onboard Raspberry Pi runs a local AI over the crew manual. Phones mesh over Bluetooth with Ditto." |
+| 0:25–0:35 | Dashboard: untick A. | A slides to the outer ring. | "Simulated range: this phone can't reach the Pi directly." |
+| 0:35–0:45 | Over the shoulder on A: seat 14C, tap *Nut allergy procedure*. | Question card: QUEUED → ANSWERING. | "One tap." |
+| 0:45–1:05 | Split screen: A streaming / dashboard path lit. | Answer streams word by word; amber path brain → relay → A. | "The answer streams in, relayed through another crew phone." |
+| 1:05–1:12 | Close-up: sources and timing on A. | "allergy-handling › Nut allergy procedure", first words in ~N s. | "Cited from the manual. All on-device." |
+| 1:12–1:20 | On A: tap *Anaphylaxis*. | Answer starts streaming. | "Now we lose a device mid-answer…" |
+| 1:20–1:35 | Hand switches R1 off / dashboard. | R1 greys out; path moves to R2; A still streaming. | "…and the mesh heals. The answer keeps coming." |
+| 1:35–1:50 | Pan across all phones. | Same Q&A and the 14C note on every screen. | "Every crew device has the answer and the notes, without the internet." |
+| 1:50–2:00 | End card. | Project name, "Ditto mesh · Raspberry Pi · open models", "Fictional airline, synthetic manuals." | — |
+
+Use the timings you measure on the day for the "~N s" caption. Don't add numbers you didn't see.
+
+## Dashboard without the router
+
+The dashboard is a web page served by the brain on port 8787. With the router on, it's at `http://galley-brain.local:8787`. With the router off, connect the laptop to the Pi with an Ethernet cable and let the Pi hand the laptop an address.
+
+> Not yet tested on this Pi. Run these steps once with the router still on, then test with it off.
+
+On the Pi (once):
+```bash
+sudo nmcli connection add type ethernet ifname eth0 con-name galley-dashboard ipv4.method shared ipv6.method link-local connection.autoconnect-priority 10
+```
+`ipv4.method shared` makes NetworkManager give the Pi `10.42.0.1` on that cable and run a small DHCP server for whatever is plugged in (`dnsmasq-base` is already installed).
+
+Test:
+1. Plug the cable into the Pi and the laptop. On the Mac, *System Settings → Network* should show the Ethernet adapter with a `10.42.0.x` address within about 10 s.
+2. Open `http://10.42.0.1:8787` on the laptop. `http://galley-brain.local:8787` should also work over the cable.
+3. Unplug the router and reload: the dashboard should keep working.
+4. SSH over the same cable: `ssh midopooler@10.42.0.1`.
+
+**Don't plug the Pi into a real network with this profile active**: it would offer addresses on that network. After the demo, remove it with `sudo nmcli connection delete galley-dashboard`.
+
+**Fallback (no Ethernet adapter):** the Pi can host its own Wi-Fi network for the laptop: `sudo nmcli device wifi hotspot ifname wlan0 con-name galley-dash ssid GalleyDash password '<choose one>'`, then join *GalleyDash* from the laptop and open `http://10.42.0.1:8787`. Downsides: it replaces the Pi's normal Wi-Fi connection while it's on, and Wi-Fi and Bluetooth share one radio chip on the Pi 5, which may slow the Bluetooth mesh. Don't let the phones join it, or they'll link over Wi-Fi instead of Bluetooth. Turn it off with `sudo nmcli connection down galley-dash`.
+
+## Timings to expect
+
+Measured on this hardware (Pi 5 8 GB, Qwen2.5-1.5B-Instruct Q4_0, iPhone 15 Pro, Pixel 9a):
+
+| What | Measured | Where |
+| - | - | - |
+| First words on a phone 2 hops from the Pi | 1.9 to 5.6 s | [streaming.md](docs/streaming.md) |
+| Full answer | 6 to 18 s (36 to 173 tokens at about 8 to 9 tokens/s) | streaming.md; chip tests 2026-11-30 |
+| Extra time from 2 mesh hops | about 0.2 to 0.3 s | streaming.md |
+| Note across 2 hops (warm links) | 2.6 to 3.5 s | [phase1-testing.md](docs/phase1-testing.md) |
+| First sync after a Bluetooth reconnect | up to about 1.5 to 2 min (under investigation) | phase1-testing.md |
+| Simulated range change on the dashboard | about 2 s until the device shows 2 hops | dashboard test 2026-11-30 |
+| Relay switched off → shown as gone | not yet measured (Ditto docs: under 15 s) | — |
+
+A repeated identical question can show a much faster first token (about 0.2 s) because llama.cpp reuses the cached prompt. Don't film a repeat and present it as typical.
+
+## Things that can go wrong
+
+| Symptom | Fix |
+| - | - |
+| A device shows "not seen" on the dashboard | Toggle its Bluetooth off and on, keep the app in the foreground, wait up to 2 minutes. |
+| Questions stay QUEUED with the brain reachable | On the Pi: `journalctl -u galley-brain -f`. The brain logs every claim and answer. |
+| Dashboard says "reconnecting…" | Check the cable; the brain may have restarted (it comes back on its own in a few seconds). |
+| An app won't sync at all after a few days offline | Its development sign-in expired. Bring it online once (router on) and reopen the app. |
+| Pi temperature chip is red | Wait a minute between questions; check the fan. |
+| An answer leaves out a condition from the manual | The model is small (1.5B parameters) and occasionally condenses steps; for example, one anaphylaxis answer dropped "if no medical professional is on board". The cited section is the authority. Say so if asked. |
+
+## Quick questions in the apps
+
+The chips under the question list ask straight away, tagged with the seat typed in the *Seat* box. Each was checked against the manuals on the Pi (2026-11-30): the right section came first.
+
+| Chip | Question sent | Manual section |
+| - | - | - |
+| Nut allergy procedure | A passenger is having a reaction to nuts. What is the nut allergy procedure? | allergy-handling › Nut allergy procedure |
+| Anaphylaxis | A passenger is having a severe allergic reaction. What do I do? | allergy-handling › Anaphylaxis: recognising and responding |
+| AED location | Where is the AED? | medical-equipment › AED: location and use |
+| Oxygen bottles | Where are the portable oxygen bottles? | medical-equipment › Portable oxygen bottles |
+| Power bank smoking | A passenger's power bank is smoking. What do I do? | emergency-procedures › Lithium battery fire |
+| Severe turbulence | What do I do in severe turbulence? | emergency-procedures › Turbulence levels |
