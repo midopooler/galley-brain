@@ -56,9 +56,11 @@ With only 3 crew devices, use A, R1 and R2 and skip C and D.
 3. Open the dashboard (`~/galley-brain/brain/kiosk.sh` on the Pi, or a laptop browser). Untick **A** and **D**. Within a few seconds they move to the outer ring ("2 hops via …").
 4. **Warm up the links.** Add a note on A ("Pre-flight check") and wait until it shows on every device. The first sync after a Bluetooth reconnect has sometimes taken 1.5 to 2 minutes; once links are warm, a note crosses 2 hops in about 3 s ([phase1-testing.md](docs/phase1-testing.md#results-first-hardware-run-2026-11-30)).
 5. On the dashboard, check that **both R1 and R2 have a line to A**. Ditto's docs say it keeps the links it already has and doesn't open a new Bluetooth link as a fallback when a Wi-Fi link drops ([ditto-notes §8](docs/ditto-notes.md#8-transports)). Don't count on a new link appearing mid-demo: the second path must already exist before you switch R1 off.
-
-Set the simulated range **before** warming up (step 3 before step 4). Every range change makes the brain restart its radios for about 1.5 s so links are re-made under the new rules. With the router off those are all Bluetooth links, so a change can bring back the slow first sync.
 6. Check the Pi temperature chip on the dashboard is not amber or red. It reached 76 °C during a model benchmark; if it's hot, wait a minute between questions.
+
+Set the simulated range **before** warming up (step 3 before step 4). Every range change makes the brain restart its radios for about 1.5 s so links are re-made under the new rules. In the rehearsal (all Bluetooth), the asker was at 2 hops 10 s after unticking it and every link was back after 20 s; ticking it again took 60 s.
+
+**Rehearsing with the router still on?** A phone in airplane mode rejoins Wi-Fi networks it knows when you turn Wi-Fi back on, and then links through the router. Disconnect without turning Wi-Fi off (Ditto needs it on): on an iPhone, tap the Wi-Fi icon in Control Center once; on Android, open the network's settings, turn *Auto-connect* off and tap *Disconnect* (turn Auto-connect back on afterwards). With the router unplugged this doesn't come up.
 
 ## Demo script (about 4 minutes live)
 
@@ -73,7 +75,7 @@ Set the simulated range **before** warming up (step 3 before step 4). Every rang
 | 7 | Optional, only if rehearsed: untick every device on the dashboard, ask on A, then tick R2 again. | "If the brain is out of reach, the question waits, and gets answered as soon as there's a path." | QUEUED until R2 is ticked, then it streams. Each range change re-makes the Bluetooth links, which can take a while (see [Before you start filming](#before-you-start-filming)). |
 | 8 | Turn R1 back on. Tick every device on the dashboard. | — | R1 rejoins. Simulated range is off. |
 
-**What's actually happening in step 6.** Ditto doesn't send the answer down one fixed route. Every device syncs with every device it's linked to, and relays forward the answer because they also subscribe to it. When R1 disappears, A should keep receiving the remaining parts of the answer from R2. This step has **not been run on hardware yet**: rehearse it before filming. The amber line on the dashboard is one shortest path drawn for the viewer, not a route Ditto chose. Ditto's docs say v5 stops trying to reach a crashed peer in under 15 s ([ditto-notes §8](docs/ditto-notes.md#8-transports)), so R1 may take that long to go grey even though A never stops receiving.
+**What's actually happening in step 6.** Ditto doesn't send the answer down one fixed route. Every device syncs with every device it's linked to, and relays forward the answer because they also subscribe to it. When R1 disappears, A keeps receiving the remaining parts of the answer from R2: see [Rehearsal results](#rehearsal-results-2026-11-30). The amber line on the dashboard is one shortest path drawn for the viewer, not a route Ditto chose. Ditto's docs say v5 stops trying to reach a crashed peer in under 15 s ([ditto-notes §8](docs/ditto-notes.md#8-transports)), so R1 may take that long to go grey even though A never stops receiving.
 
 ## 2-minute video shot list
 
@@ -143,15 +145,31 @@ Measured on this hardware (Pi 5 8 GB, Qwen2.5-1.5B-Instruct Q4_0, iPhone 15 Pro,
 
 | What | Measured | Where |
 | - | - | - |
-| First words on a phone 2 hops from the Pi | 1.9 to 5.6 s | [streaming.md](docs/streaming.md) |
-| Full answer | 6 to 18 s (36 to 173 tokens at about 8 to 9 tokens/s) | streaming.md; chip tests 2026-11-30 |
+| First words on a phone 2 hops from the Pi | 1.9 to 5.6 s (Phase 2); 7.1 s in the all-Bluetooth rehearsal with the dashboard on the Pi's screen | [streaming.md](docs/streaming.md); rehearsal below |
+| Full answer | 6 to 18 s (36 to 173 tokens at about 8 to 9 tokens/s); 12 to 28 s with the dashboard on the Pi's screen (about 7 tokens/s) | streaming.md; rehearsal below |
 | Extra time from 2 mesh hops | about 0.2 to 0.3 s | streaming.md |
 | Note across 2 hops (warm links) | 2.6 to 3.5 s | [phase1-testing.md](docs/phase1-testing.md) |
 | First sync after a Bluetooth reconnect | up to about 1.5 to 2 min (under investigation) | phase1-testing.md |
-| Simulated range change on the dashboard | about 2 s until the device shows 2 hops | dashboard test 2026-11-30 |
-| Relay switched off → shown as gone | not yet measured (Ditto docs: under 15 s) | — |
+| Simulated range change on the dashboard | about 2 s with Wi-Fi links; all Bluetooth: 10 s until the device shows 2 hops, 20 s until every link is back, 60 s to undo | dashboard test and rehearsal, 2026-11-30 |
+| Relay switched off → gone from the dashboard | 6.7 s (Bluetooth turned off), 9.9 s (relay process killed); Ditto docs: under 15 s | rehearsal below |
 
 A repeated identical question can show a much faster first token (about 0.2 s) because llama.cpp reuses the cached prompt. Don't film a repeat and present it as typical.
+
+## Rehearsal results (2026-11-30)
+
+Devices: the Pi (brain, dashboard on its own monitor, llama.cpp on 3 threads), iPhone 15 Pro (asker "Pulkit"), Pixel 9a ("gwen") and the Mac running the mesh probe ("Mac galley", Bluetooth and Apple P2P Wi-Fi only, no cloud sync) as the two relays. Both phones in airplane mode with Bluetooth and Wi-Fi on but disconnected from any network.
+
+**The router was not unplugged**, because the session running the tests needed the internet. No mesh device used it: every link the brain saw was Bluetooth. The Pi stayed on Wi-Fi only so the tests could read its logs. A run with the router unplugged is still to do (it also shows whether the Pi's Wi-Fi and Bluetooth, which share one radio chip, behave differently).
+
+| Test | Result |
+| - | - |
+| Mesh with phones off the network | All 6 links Bluetooth (the iPhone–Mac link lost its Apple P2P Wi-Fi leg once the iPhone left the network). |
+| iPhone unticked in simulated range | 2 hops after 10 s; both relays linked to it and the Pi after 20 s. |
+| 2-hop answer, "Where is the AED?" (36 tokens) | iPhone: first words 7.1 s, complete 12.1 s. Pi: first token 6.9 s, done 11.8 s. Correct, both sources cited. |
+| 2-hop answer, Anaphylaxis chip (160 tokens) | Pi: first token 4.1 s, done 25.6 s (7.4 tok/s). Correct, condition about a medical professional included. |
+| Mac relay killed (SIGKILL) early in an answer | Gone from the dashboard 9.9 s later. The answer completed on the iPhone through the Pixel. |
+| Pixel's Bluetooth turned off early in an answer (the relay on the highlighted path) | Gone from the dashboard 6.7 s later; the iPhone's route moved to the Mac. The answer completed on the iPhone. |
+| Pixel's Bluetooth back on | Back in the mesh at the next check, under a minute later (not timed precisely). |
 
 ## Things that can go wrong
 

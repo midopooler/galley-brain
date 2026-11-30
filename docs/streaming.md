@@ -54,6 +54,8 @@ The Pi runs Raspberry Pi OS with desktop, so `brain/kiosk.sh` can show the dashb
 | Dashboard on the Pi's screen, first version (glowing path animated at 60 fps, graph rebuilt 4×/s) | 3.6 tok/s | 42.8 s |
 | Glow removed | 4.0 tok/s | 38.3 s |
 | Graph and feed redrawn only when they change; path animated at 10 fps | 5.9 tok/s | 26.1 s |
+| Same dashboard, llama.cpp on **3 threads** | 6.9 tok/s | 28.0 s |
+| No browser, llama.cpp on **3 threads** | **9.1 tok/s** | **16.8 s** |
 
 llama.cpp waits for its slowest thread on every token, so on a 4-core Pi anything else that runs (the desktop, the brain, a browser) stalls all four threads. `llama-bench` on the idle Pi (desktop logged in, brain running):
 
@@ -62,7 +64,7 @@ llama.cpp waits for its slowest thread on every token, so on a 4-core Pi anythin
 | 3 | 82.2 tok/s | **11.0 tok/s** |
 | 4 | **100.1 tok/s** | 10.1 tok/s |
 
-Three threads generate faster even with no browser open, at the cost of about 0.6 s more before the first word on a typical 280-token prompt. `setup.sh` now uses `-t 3`. The end-to-end measurement with 3 threads and the dashboard on the Pi's screen is still to do.
+Three threads generate faster even with no browser open, at the cost of about 0.6 s more before the first word on a typical 280-token prompt. `setup.sh` now uses `-t 3`. In the brain (table above), 3 threads gave 9.1 tok/s without a browser and 6.9 tok/s with the dashboard on the Pi's screen. So the Pi's own monitor costs about a quarter of the speed; a laptop showing the dashboard costs nothing.
 
 ## Thermal note
 

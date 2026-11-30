@@ -4,7 +4,7 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 3 (demo polish) done.** A question asked on an iPhone 2 hops from the Raspberry Pi gets a streamed, cited answer (first words in about 2–6 s). The brain serves a live mesh dashboard showing the path an answer takes, with simulated range for table-top demos. The apps have one-tap quick questions. How to run and film the demo: [`DEMO.md`](DEMO.md). The router-off rehearsal and the mid-answer "kill a node" step still need a run on hardware. Plan: [`docs/plan.md`](docs/plan.md). Verified Ditto v5.2 notes: [`docs/ditto-notes.md`](docs/ditto-notes.md).
+> **Status: Phase 3 (demo polish) done.** A question asked on an iPhone 2 hops from the Raspberry Pi gets a streamed, cited answer (first words in about 2–6 s). The brain serves a live mesh dashboard showing the path an answer takes, with simulated range for table-top demos. The apps have one-tap quick questions. How to run and film the demo: [`DEMO.md`](DEMO.md). Rehearsed on an all-Bluetooth mesh with the phones in airplane mode: switching off a relay in the middle of an answer didn't stop it (the brain dropped the dead relay in 7–10 s, and the answer completed through the other relay). A run with the router actually unplugged is still to do ([DEMO.md](DEMO.md#rehearsal-results-2026-11-30)). Plan: [`docs/plan.md`](docs/plan.md). Verified Ditto v5.2 notes: [`docs/ditto-notes.md`](docs/ditto-notes.md).
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
@@ -92,7 +92,7 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | 0 | Research + plan | ✅ |
 | 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ verified on Pixel 9a + iPhone 15 Pro + Mac |
 | 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | ✅ 2-hop answer verified ([streaming.md](docs/streaming.md)) |
-| 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | ✅ dashboard and quick questions tested on devices; router-off rehearsal pending |
+| 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | ✅ dashboard, quick questions and kill-a-node rehearsed on devices; router-unplugged run pending |
 | 4 | Ditto agent skill (`skills/ditto/`) | next |
 
 ## Limitations (so far)
