@@ -59,7 +59,7 @@ try {
   await evaluate('document.fonts.ready.then(() => true)')
 
   const list = await evaluate('window.SCENE_LIST')
-  const order = list.filter((s) => s.id !== 'title').map((s) => s.id)
+  const order = list.filter((s) => !s.hidden).map((s) => s.id)
   const wanted = positionals.length ? positionals : order
   const shot = async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')
   const indexOf = (sid) => String(order.indexOf(sid) + 1).padStart(2, '0')
@@ -86,7 +86,7 @@ try {
         await evaluate(`window.renderAt(${i / fps})`)
         writeFileSync(join(frames, `${String(i).padStart(5, '0')}.png`), await shot())
       }
-      const base = sid === 'title' ? '00-title' : `${indexOf(sid)}-${sid}`
+      const base = sid === 'title' ? '00-title' : sid === 'outro' ? '99-outro' : `${indexOf(sid)}-${sid}`
       const mp4 = join(mp4Dir, `${base}.mp4`)
       ffmpeg(['-framerate', String(fps), '-i', join(frames, '%05d.png'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '20',
         '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4])
@@ -102,6 +102,7 @@ try {
     const made = []
     if (opt.full) made.push(await renderScene('title', false))
     for (const sid of wanted) made.push(await renderScene(sid))
+    if (opt.full) made.push(await renderScene('outro', false))
     if (opt.full) {
       const listFile = join(tmpdir(), `explainer-concat-${process.pid}.txt`)
       writeFileSync(listFile, made.map((f) => `file '${f.replace(/'/g, "'\\''")}'`).join('\n'))

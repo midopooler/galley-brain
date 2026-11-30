@@ -50,3 +50,8 @@ android/.kotlin/
 
 # Local drafts for posts and emails (not part of the project)
 launch/
+
+# Rendered YouTube cut (upload artefacts; regenerate with docs/explainers/youtube/make-video.mjs)
+docs/explainers/youtube/out/
+# Local text-to-speech engine and model files (see docs/explainers/youtube/README.md)
+docs/explainers/youtube/.kokoro/

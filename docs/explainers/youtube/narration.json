@@ -1,0 +1,99 @@
+{
+  "_about": "Voice-over for the YouTube cut of the mesh explainer. Each scene's segments line up one-to-one with that scene's captions in mesh-explainer.html, in order, so make-video.mjs can pin the animation to the words (segment i starts when caption i starts). Each segment is a list of sentences; every sentence becomes one line in the .srt captions. Numbers are spelled the way they should be spoken. Keep the facts in line with the captions and docs/ditto-notes.md.",
+  "engine": "kokoro",
+  "voice": "am_fenrir",
+  "speed": 1.0,
+  "sayVoice": "Daniel",
+  "rate": 172,
+  "scenes": [
+    {
+      "id": "title",
+      "chapter": "Intro",
+      "segments": [
+        ["How do you run an AI assistant at thirty-five thousand feet, with no internet at all?", "This is Galley Brain. Here's how its mesh works."]
+      ]
+    },
+    {
+      "id": "mesh-forms",
+      "chapter": "Devices find each other",
+      "segments": [
+        ["At thirty-five thousand feet, there's no internet and no router.", "Just an onboard brain, a Raspberry Pi running a local AI model, and the crew's phones."],
+        ["Every device advertises itself over Bluetooth Low Energy and peer-to-peer Wi-Fi.", "Nearby devices find each other, and link up on their own."],
+        ["Dee is out of the Pi's range, so her phone links to the crew near her.", "iPhones and Androids talk over Bluetooth.", "Two Androids can add Wi-Fi Aware, and two iPhones add Apple's peer-to-peer Wi-Fi."],
+        ["The brain sees the whole mesh: the devices it reaches directly, and the ones it can only reach through other phones."]
+      ]
+    },
+    {
+      "id": "note-syncs",
+      "chapter": "A note travels hop by hop",
+      "segments": [
+        ["Ana, at the back of the cabin, writes a note on her phone."],
+        ["Ditto syncs the note to every linked device that subscribes to notes.", "Each one stores a copy, and passes it on."],
+        ["Three hops later, it reaches the brain.", "On our devices, a note crossed two hops in about three seconds."],
+        ["There's no server in the middle.", "Every device now has its own copy, even with the internet off."]
+      ]
+    },
+    {
+      "id": "relay-rule",
+      "chapter": "Only subscribers relay",
+      "segments": [
+        ["One rule makes all of this work.", "A device can only pass on documents it stores, and it only stores what its own subscriptions ask for."],
+        ["Dee doesn't subscribe to notes.", "So nobody sends her Ana's note, and it can't travel past her."],
+        ["The moment Dee subscribes, the note flows straight through her, to Ben, and on to the brain."],
+        ["That's why every Galley Brain device subscribes to notes, questions and answers.", "Any phone can be the relay."]
+      ]
+    },
+    {
+      "id": "late-joiner",
+      "chapter": "A late joiner catches up",
+      "segments": [
+        ["None of this is a message that disappears once it's sent.", "Notes, questions and answers are stored on every device."],
+        ["Eli comes on shift, and walks into range of Dee."],
+        ["As soon as they link, Dee's phone sends him every note he subscribes to.", "Eli never needs to be near the brain."],
+        ["The same goes for questions and answers.", "Crew who join late see the whole history, from whichever phone is nearest."]
+      ]
+    },
+    {
+      "id": "ask-the-brain",
+      "chapter": "Asking the brain from out of range",
+      "segments": [
+        ["Ana is out of the brain's Bluetooth range.", "She taps a quick question."],
+        ["Her question syncs through Ben and Chen to the Pi, just like any other document."],
+        ["The Pi claims it, and searches the crew manual for the right section."],
+        ["Then the answer streams back in small pieces.", "The brain appends a new piece about every quarter of a second, and each piece syncs out through the mesh."],
+        ["On our devices, the first words reached a phone two hops away in two to seven seconds.", "The hops themselves added about a third of a second."],
+        ["Cited from the manual, generated on the Pi, and delivered without the internet."]
+      ]
+    },
+    {
+      "id": "relay-fails",
+      "chapter": "Losing a relay mid-answer",
+      "segments": [
+        ["Now let's break something.", "An answer is streaming to Ana through two relays, Ben and Chen."],
+        ["Ditto doesn't pick one route.", "Every piece syncs over every link, so both relays are carrying it."],
+        ["Ben's phone dies, right in the middle of the answer."],
+        ["And the answer just keeps arriving through Chen.", "Nothing restarts, and nothing is lost."],
+        ["The brain notices Ben has gone seven to ten seconds later.", "The answer never waited for it."],
+        ["It works because the second path already existed.", "So keep crew phones in range of more than one other device."]
+      ]
+    },
+    {
+      "id": "queued",
+      "chapter": "No path yet? The question waits",
+      "segments": [
+        ["And if there's no path to the brain at all?"],
+        ["Ana asks anyway.", "The question is saved on her phone, and marked as queued."],
+        ["Then Ben walks up the aisle, and links to both of them."],
+        ["The moment a path exists, the waiting question syncs to the brain, and the answer streams straight back."],
+        ["That's offline-first.", "Nothing is lost while the mesh is broken. It just waits for a path."]
+      ]
+    },
+    {
+      "id": "outro",
+      "chapter": "It's open source",
+      "segments": [
+        ["Everything you've just seen is open source: the iPhone and Android apps, the Raspberry Pi brain, the live dashboard, and a Ditto skill for coding agents.", "The link is in the description."]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+How do you run an AI assistant at 35,000 ft, with no internet and no router? Galley Brain is an open-source demo: a Raspberry Pi in the galley runs a local LLM over the crew manuals, and the crew's iPhones and Android phones form a peer-to-peer mesh with Ditto over Bluetooth LE and peer-to-peer Wi-Fi. Ask a question on any phone, even one out of the Pi's range, and a cited answer streams back word by word, hopping through other crew devices.
+
+This video explains how that mesh behaves: how devices find each other, how a document hops from phone to phone, why only subscribers relay, how a late joiner catches up, how an answer streams back in pieces, what happens when a relay dies mid-answer, and how questions wait when there's no path.
+
+Chapters
+{{CHAPTERS}}
+
+Code, demo script, explainer animations and verified Ditto v5 notes:
+https://github.com/midopooler/galley-brain
+
+Built with: Ditto SDK 5.2 (Swift, Kotlin, Node.js) · Raspberry Pi 5 · llama.cpp with Qwen2.5-1.5B-Instruct · SwiftUI · Jetpack Compose
+
+Timings mentioned are our own end-to-end measurements on this hardware, not benchmarks. The animation is sped up and not to scale.
+The airline (Aerolume) and its crew manuals are fictional and synthetic. This is an independent project, not affiliated with or endorsed by Ditto.
+{{VOICE}}
+
+#Ditto #OfflineFirst #EdgeAI #RaspberryPi #MeshNetworking

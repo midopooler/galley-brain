@@ -71,6 +71,10 @@ Written to fit each scene's length (about 2.5 words a second), for when you reco
 
 **7 · No path yet (20 s).** "And if there's no path at all? Ana asks anyway. The question waits on her phone. When Ben walks up the aisle and links to both of them, it syncs to the brain and the answer comes straight back. Offline-first means nothing is lost while the mesh is broken."
 
+## YouTube version with voice-over
+
+[`youtube/`](youtube/README.md) builds a narrated, roughly 4½-minute cut for YouTube. The voice is Kokoro-82M (open-source, run locally). The animation is time-warped so every caption moment lands on its spoken line. It comes with closed captions (.srt), chapters, a thumbnail and the description. One command: `node docs/explainers/youtube/make-video.mjs`.
+
 ## Using and changing them
 
 - **Play live:** open [`mesh-explainer.html`](mesh-explainer.html) in a browser. It plays the scenes in a loop, with buttons, pause and a scrubber. Screen-record it if you want to talk over it live.

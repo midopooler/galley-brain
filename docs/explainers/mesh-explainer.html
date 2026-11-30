@@ -107,7 +107,10 @@ function legend(types, x = 80, y = 100) {
 }
 
 function caption(t, items) {
-  // items: [{a, b, text}] — shown from a to b (b defaults to the next item's start)
+  // items: [{a, b, text}] — shown from a to b (b defaults to the next item's start).
+  // youtube/make-video.mjs reads these start times to pin each narration segment to its caption.
+  window.__captionAnchors = items.map((it) => it.a)
+  if (window.HIDE_CAPTIONS) return ''
   let s = ''
   items.forEach((it, i) => {
     const b = it.b ?? (items[i + 1] ? items[i + 1].a : Infinity)
@@ -652,6 +655,55 @@ SCENES.unshift({
   },
 })
 
+// End card used by the full and YouTube videos -------------------------------------------------------------------------
+SCENES.push({
+  id: 'outro', title: 'Galley Brain is open source', duration: 8, hidden: true,
+  render(t) {
+    window.__captionAnchors = []
+    const o = vis(t, 0.2, Infinity, 0.6)
+    const tags = ['Ditto SDK 5.2 mesh', 'Raspberry Pi 5 + llama.cpp', 'iPhone · Android · Node', 'Ditto agent skill']
+    let x = 640 - (tags.reduce((w, tag) => w + tag.length * 10.5 + 40, 0) + 16 * (tags.length - 1)) / 2
+    let row = ''
+    for (const tag of tags) {
+      const w = tag.length * 10.5 + 40
+      row += `<rect x="${x}" y="352" width="${w}" height="44" rx="22" fill="${C.card}" stroke="${C.mint}" stroke-width="2"/>
+              <text x="${x + w / 2}" y="381" font-size="19" font-weight="600" text-anchor="middle" fill="${C.mint}">${esc(tag)}</text>`
+      x += w + 16
+    }
+    return backdrop() + `<g opacity="${o}">
+      <text x="640" y="250" font-size="54" font-weight="800" text-anchor="middle" fill="${C.text}">Galley Brain is open source</text>
+      <text x="640" y="310" font-size="32" font-weight="700" text-anchor="middle" fill="${C.amber}">github.com/midopooler/galley-brain</text>
+      ${row}
+      <text x="640" y="460" font-size="21" text-anchor="middle" fill="${C.dim}">Crew apps · Raspberry Pi brain · live mesh dashboard · explainer animations · verified API notes</text>
+      <text x="640" y="560" font-size="16" text-anchor="middle" fill="#ffffff70">Fictional airline · synthetic crew manuals · an independent project, not affiliated with Ditto</text>
+    </g>`
+  },
+})
+
+// YouTube thumbnail (one still frame) ---------------------------------------------------------------------------------
+SCENES.push({
+  id: 'thumbnail', title: 'Thumbnail', duration: 1, hidden: true,
+  render() {
+    window.__captionAnchors = []
+    const N = {
+      pi: D('Galley Brain', 'pi', 'Raspberry Pi', 820, 470),
+      ben: D('Ben', 'android', 'Android', 1000, 300),
+      chen: D('Chen', 'iphone', 'iPhone', 1000, 600),
+      ana: D('Ana', 'iphone', 'iPhone', 1170, 450),
+    }
+    let s = `<rect width="1280" height="720" fill="${C.navy}"/>`
+    s += `<circle cx="820" cy="470" r="250" fill="${C.ble}12" stroke="${C.ble}55" stroke-width="2" stroke-dasharray="10 10"/>`
+    for (const [a, b] of [['pi', 'ben'], ['pi', 'chen'], ['ben', 'ana'], ['chen', 'ana']]) s += link(N[a], N[b], ['ble'])
+    s += packet(N.pi, N.ben, 0.5, 'chunk', 'c07') + packet(N.ben, N.ana, 0.45, 'chunk', 'c06') + packet(N.chen, N.ana, 0.6, 'chunk', 'c06')
+    for (const k of Object.keys(N)) s += device(N[k], 1, { ring: k === 'ana', scale: 1.15 })
+    s += `<text x="64" y="150" font-size="88" font-weight="800" fill="${C.text}">AI at <tspan fill="${C.amber}">35,000 ft</tspan></text>
+          <text x="64" y="262" font-size="70" font-weight="800" fill="${C.text}">No internet.</text>
+          <text x="64" y="352" font-size="70" font-weight="800" fill="${C.text}">No router.</text>
+          <text x="66" y="430" font-size="30" font-weight="600" fill="${C.mint}">Raspberry Pi + phones on a Ditto mesh</text>`
+    return s
+  },
+})
+
 // ------------------------------------------------------------------------------------------------------------------
 // Player (interactive) and capture hook (render.mjs)
 // ------------------------------------------------------------------------------------------------------------------
@@ -661,8 +713,9 @@ let current = SCENES.find((s) => s.id === params.get('scene')) ?? SCENES[1]
 let t = 0, playing = !params.has('capture'), last = null
 
 window.renderAt = (time) => { t = time; stage.innerHTML = current.render(time) }
-window.selectScene = (id) => { current = SCENES.find((s) => s.id === id); window.renderAt(0); return current.duration }
-window.SCENE_LIST = SCENES.map((s) => ({ id: s.id, title: s.title, duration: s.duration }))
+window.selectScene = (id) => { current = SCENES.find((s) => s.id === id); window.__captionAnchors = []; window.renderAt(0); return current.duration }
+window.SCENE_LIST = SCENES.map((s) => ({ id: s.id, title: s.title, duration: s.duration, hidden: !!s.hidden }))
+if (params.get('captions') === '0') window.HIDE_CAPTIONS = true
 
 if (params.has('capture')) {
   document.body.classList.add('capture')

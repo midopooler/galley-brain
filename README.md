@@ -142,5 +142,6 @@ To use it in another project, copy `skills/ditto/` to that project's `.claude/sk
 | bge-small-en-v1.5 GGUF | MIT |
 | Node.js | MIT |
 | TypeScript, `@types/node` (dev dependencies of `brain/` and the skill acceptance app) | Apache-2.0, MIT |
+| Kokoro-82M voice model and kokoro-onnx (narration for the YouTube explainer only; not shipped in the apps) | Apache-2.0, MIT |
 
 This is an independent community project. It isn't affiliated with or endorsed by DittoLive Incorporated.
