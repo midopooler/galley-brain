@@ -4,7 +4,7 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 1 (mesh skeleton) built; device testing in progress.** Android and iOS apps sync crew notes and questions offline and show a live mesh debug view. A Node "mesh probe" lets a laptop join the mesh. The brain (LLM + RAG) is Phase 2. See [`docs/plan.md`](docs/plan.md) and the verified Ditto v5.2 notes in [`docs/ditto-notes.md`](docs/ditto-notes.md).
+> **Status: Phase 1 (mesh skeleton) done and verified on real devices.** Android and iOS apps sync crew notes and questions offline and show a live mesh debug view. A Node "mesh probe" lets a laptop join the mesh. The brain (LLM + RAG) is Phase 2. See [`docs/plan.md`](docs/plan.md) and the verified Ditto v5.2 notes in [`docs/ditto-notes.md`](docs/ditto-notes.md).
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
@@ -81,7 +81,7 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | Phase | Goal | State |
 | - | - | - |
 | 0 | Research + plan | ✅ |
-| 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ built · 🟡 device test |
+| 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ verified on Pixel 9a + iPhone 15 Pro + Mac |
 | 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | next |
 | 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | |
 | 4 | Ditto agent skill (`skills/ditto/`) | |
