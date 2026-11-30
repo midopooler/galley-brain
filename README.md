@@ -4,7 +4,7 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 1 (mesh skeleton) done and verified on real devices.** Android and iOS apps sync crew notes and questions offline and show a live mesh debug view. A Node "mesh probe" lets a laptop join the mesh. The brain (LLM + RAG) is Phase 2. See [`docs/plan.md`](docs/plan.md) and the verified Ditto v5.2 notes in [`docs/ditto-notes.md`](docs/ditto-notes.md).
+> **Status: Phase 2 (the brain) done and verified on real devices:** a question asked on an iPhone 2 hops from the Raspberry Pi gets a streamed, cited answer (first words in about 2–6 s). Phase 1 (mesh skeleton) is also done. Android and iOS apps sync crew notes and questions offline and show a live mesh debug view. A Node "mesh probe" lets a laptop join the mesh. The brain (LLM + RAG) is Phase 2. See [`docs/plan.md`](docs/plan.md) and the verified Ditto v5.2 notes in [`docs/ditto-notes.md`](docs/ditto-notes.md).
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
@@ -36,9 +36,9 @@ flowchart LR
 | - | - | - |
 | [`android/`](android) | Kotlin 2.3, Jetpack Compose, Ditto Kotlin SDK 5.2.0 | ✅ Phase 1 |
 | [`ios/`](ios) | SwiftUI (Swift 6), Ditto Swift SDK 5.2.0 via SwiftPM | ✅ Phase 1 (needs Xcode 26.2+ to deploy) |
-| [`brain/`](brain) | Node + TypeScript, Ditto JS SDK 5.2.0; mesh probe now, llama.cpp + RAG in Phase 2 | 🟡 probe only |
+| [`brain/`](brain) | Node 26 + TypeScript, Ditto JS SDK 5.2.0, llama.cpp (Qwen2.5-1.5B-Instruct Q4_0 + bge-small), RAG over the manuals; `setup.sh` installs it on a Pi | ✅ Phase 2 |
 | `dashboard/` | Live presence graph | Phase 3 |
-| `manuals/` | Synthetic crew manuals | Phase 2 |
+| [`manuals/`](manuals) | Synthetic crew manuals for the fictional airline Aerolume | ✅ |
 
 **How the data moves:** every device subscribes to `notes`, `questions` and `answers` (Ditto only relays documents a device itself subscribes to, so this is what makes multi-hop work). Each device scopes these collections to `SmallPeersOnly`, so no app data is uploaded to Ditto Server. With the internet off, everything you see on another device came over the mesh. Details in [`docs/plan.md`](docs/plan.md) §3.
 
@@ -50,6 +50,13 @@ flowchart LR
 ## Run it
 
 You need a free [Ditto Portal](https://portal.ditto.live) database. Copy `.env.example` to `.env` and fill in the Database ID, URL and development token from the database's **Connect → SDK** and **Access → Authentication** pages.
+
+**The brain on a Raspberry Pi 5** (fresh Raspberry Pi OS Lite 64-bit; see [docs/pi-setup.md](docs/pi-setup.md))
+```bash
+./brain/setup.sh   # on the Pi: Node, llama.cpp, models (all pinned + checksummed), Bluetooth settings, systemd services
+journalctl -u galley-brain -f
+```
+To make a phone reach the brain only through other devices on a table, write `{"denyPeers": ["<crew name>"]}` to `/var/lib/galley-brain/topology.json` (applied live).
 
 **Mesh probe (any Mac/Linux with Node 22.18+)**
 ```bash
@@ -82,8 +89,8 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | - | - | - |
 | 0 | Research + plan | ✅ |
 | 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ verified on Pixel 9a + iPhone 15 Pro + Mac |
-| 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | next |
-| 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | |
+| 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | ✅ 2-hop answer verified ([streaming.md](docs/streaming.md)) |
+| 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | next |
 | 4 | Ditto agent skill (`skills/ditto/`) | |
 
 ## Limitations (so far)
@@ -99,8 +106,9 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | - | - |
 | This repository's code and synthetic manuals | MIT ([LICENSE](LICENSE)) |
 | Ditto SDKs (Swift, Kotlin, JS) | Ditto Binary License (proprietary; a Ditto account is required) |
-| llama.cpp (Phase 2) | MIT |
-| Qwen2.5-1.5B-Instruct / 0.5B-Instruct GGUF (Phase 2) | Apache-2.0 |
-| bge-small-en-v1.5 GGUF (Phase 2) | MIT |
+| llama.cpp | MIT |
+| Qwen2.5-1.5B-Instruct GGUF | Apache-2.0 |
+| bge-small-en-v1.5 GGUF | MIT |
+| Node.js | MIT |
 
 This is an independent community project. It isn't affiliated with or endorsed by DittoLive Incorporated.

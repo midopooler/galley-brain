@@ -314,6 +314,8 @@ Things we ran, not just read:
 | **Pixel 9a (Android 17) ↔ iPhone 15 Pro (iOS 26)**, Pixel LAN + Wi-Fi Aware off, both `SmallPeersOnly` | With all transports on they linked as `AccessPoint` + `Bluetooth`. With the Pixel limited to BLE the link showed `Bluetooth` only, and a note from the Pixel was on the iPhone in under ~3 s (first screenshot). |
 | Android apps launched while the phone is locked/dozing | Login fails with `AuthenticationException: Could not connect to authentication server` (Doze blocks network). Ditto retries every 60 s and signs in once the phone is unlocked. |
 | **Multi-hop relay, all offline** (Mac AWDL-only ⟷ iPhone ⟷ Pixel BLE-only) | The Mac saw the Pixel as "2 hops via iPhone" and vice versa. Notes crossed 2 hops in 2.6 to 3.5 s in both directions; the iPhone relayed because it subscribes to `notes` (§6 multi-hop rule). |
+| **Node SDK on the Pi (Debian 13, BlueZ 5.82)** | Works as shipped (`ditto.linux-arm64.node`). After Ditto's BlueZ settings (`-P battery`, `ControllerMode = le`, user in `bluetooth` group) the Pi formed **Bluetooth LE links with both the iPhone and the Pixel**, plus LAN. |
+| `connectionRequestHandler` for simulated range | Denying the iPhone's peer name on the Pi (then turning transports off/on so existing links are re-made) left the iPhone **2 hops via the Pixel**; Ditto routed answers through the Pixel with ~0.2–0.3 s added. Deny blocks only the direct link, not routing through others (answers §16 Q3). |
 | First sync after a BLE reconnect (iOS ↔ Android) | Twice, the first document after the iPhone reconnected took about 1.5 to 2 min to cross the iPhone→Pixel BLE link; the same link then carried notes in 2.6 to 2.7 s. Cause unknown (initial sync handshake over BLE? GATT before L2CAP?). **To investigate with Ditto debug logs in Phase 3.** |
 | Remote peers' `isConnectedToDittoServer` | Can be **stale** in other peers' presence graphs: the Pixel still showed as "online" to the Mac minutes after its network was gone. Only trust it for the local peer. |
 | Taking a Node peer offline while the host stays online | `ditto.updateTransportConfig(c => c.connect.websocketURLs.splice(0))` after open: the peer stays authenticated from its cached certificate and never connects to Ditto Server (it logs a `webSocketURLs is empty` warning). Exposed as `--offline` on the mesh probe. |
@@ -326,6 +328,6 @@ Things we ran, not just read:
 
 1. Can we get an **offline license token** for a portfolio/demo database? (Portal → Connect tab, or Ditto support/DevRel.) It decides between Mode A and Mode B.
 2. ~~How long is the development-mode certificate valid?~~ Refresh is scheduled ~3.0 days after login (measured, §3). Still unknown: how long a device keeps syncing P2P *after* a missed refresh.
-3. Does `connectionRequestHandler` deny reliably stop multi-hop *routing* through a denied pair, or only the direct link? (Expected: only the direct link. Verify with the dashboard.)
-4. Node SDK on **Raspberry Pi OS (Debian)** rather than Ubuntu: officially "Ubuntu 22.04+", with the Pi listed as a device. Verify `ditto.linux-arm64.node` loads (glibc ≥ 2.35 should be enough).
+3. ~~Does a connection-handler deny stop routing?~~ No: it blocks only the direct link; relaying through other peers keeps working (verified on the Pi, §16a).
+4. ~~Node SDK on Raspberry Pi OS (Debian)?~~ Works on Debian 13 (glibc 2.41), including BLE (§16a).
 5. Does BLE between the Pi (BlueZ) and Android/iOS hold up through `sync.stop()`/`start()` churn and app backgrounding? (Field test.)

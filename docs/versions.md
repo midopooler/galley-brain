@@ -18,5 +18,8 @@ Everything is pinned so a build next month resolves to exactly what we tested. L
 | Xcode | **26.2+** to deploy to iOS 26 devices | | 16.4 can typecheck but has no iOS 26 device support |
 | iOS deployment target | 17.0 | `ios/project.yml` | |
 | XcodeGen | 2.49.0 | dev tool only | `cd ios && xcodegen` |
-| Node | 22.18+ (Mac); 26 LTS planned for the Pi | `brain/package.json` engines | runs `.ts` directly (type stripping), no build step |
+| Node | 26.13.1 on the Pi (22.18+ on the Mac) | `brain/setup.sh` (SHA-256), `brain/package.json` engines | runs `.ts` directly (type stripping), no build step |
+| llama.cpp | b12774 (= 1.1.0) prebuilt `ubuntu-arm64` on the Pi; Homebrew 1.1.0 on the Mac | `brain/setup.sh` (SHA-256) | runs unmodified on Debian 13 |
+| LLM | Qwen2.5-1.5B-Instruct **Q4_0** GGUF, HF revision `91cad511` | `brain/setup.sh` (SHA-256) | Q4_0 for ARM repacked kernels: see docs/streaming.md |
+| Embeddings | bge-small-en-v1.5 Q8_0 GGUF, HF revision `f2068edd` | `brain/setup.sh` (SHA-256) | |
 | TypeScript | 7.0.2 | `brain/package.json` | typecheck only |
