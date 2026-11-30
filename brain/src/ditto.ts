@@ -31,6 +31,12 @@ export interface OpenOptions {
    * Docs: emptying connect.websocketURLs disables Ditto Server sync (Customizing Transports, §8).
    */
   offline?: boolean
+  /**
+   * "Simulated range" for table-top demos: refuse direct links to peers whose metadata name (n) is listed,
+   * so traffic has to hop through other devices. Uses presence.connectionRequestHandler, which Ditto
+   * calls for inbound and outbound connections (docs/ditto-notes.md §7).
+   */
+  denyPeerNames?: string[]
 }
 
 export async function openDitto(o: OpenOptions): Promise<Ditto> {
@@ -65,6 +71,13 @@ export async function openDitto(o: OpenOptions): Promise<Ditto> {
       c.peerToPeer.lan.isEnabled = t.lan
       c.peerToPeer.awdl.isEnabled = t.awdl
     })
+  }
+  const deny = new Set((o.denyPeerNames ?? []).map((n) => n.toLowerCase()))
+  if (deny.size) {
+    ditto.presence.connectionRequestHandler = async (req) => {
+      const name = String((req.peerMetadata as Record<string, unknown>)?.n ?? '').toLowerCase()
+      return deny.has(name) ? 'deny' : 'allow'
+    }
   }
   if (o.offline) {
     ditto.updateTransportConfig((c) => {

@@ -1,0 +1,101 @@
+// Galley Brain: the onboard node. Joins the Ditto mesh as role "brain", indexes manuals/*.md, and answers
+// questions with streamed, cited answers from a local llama.cpp server.
+// Usage: npm run brain -- [--id pi_galley_1] [--name "Galley Brain"] [--transports ble,lan] [--deny-peer NAME] [--offline]
+import { mkdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { Ditto } from '@dittolive/ditto'
+import { Answerer, sanitizeBrainId } from '../answerer.ts'
+import { loadConfig } from '../config.ts'
+import { openDitto } from '../ditto.ts'
+import { ManualIndex } from '../rag/index.ts'
+import { llamaEmbedder, waitForServer } from '../rag/embed.ts'
+import { TRANSPORT_LABEL, buildMesh, type GraphLike } from '../mesh/topology.ts'
+
+const { values: args } = parseArgs({
+  options: {
+    id: { type: 'string', default: process.env.BRAIN_ID ?? 'pi_galley_1' },
+    name: { type: 'string', default: 'Galley Brain' },
+    zone: { type: 'string', default: 'fwd-galley' },
+    transports: { type: 'string', default: 'ble,lan,awdl' },
+    'deny-peer': { type: 'string', multiple: true, default: [] },
+    offline: { type: 'boolean', default: false },
+    'llm-url': { type: 'string', default: process.env.LLM_URL ?? 'http://127.0.0.1:8080' },
+    'embed-url': { type: 'string', default: process.env.EMBED_URL ?? 'http://127.0.0.1:8081' },
+    model: { type: 'string', default: process.env.LLM_MODEL ?? 'qwen2.5-1.5b-instruct-q4_k_m' },
+    'flush-ms': { type: 'string', default: process.env.FLUSH_MS ?? '250' },
+    'flush-tokens': { type: 'string', default: process.env.FLUSH_TOKENS ?? '16' },
+    data: { type: 'string' },
+    verbose: { type: 'boolean', default: false },
+  },
+})
+
+const here = dirname(fileURLToPath(import.meta.url))
+const repoRoot = resolve(here, '..', '..', '..')
+const dataDir = args.data ?? process.env.GALLEY_DATA_DIR ?? join(repoRoot, 'brain', 'data')
+mkdirSync(dataDir, { recursive: true })
+const ts = () => new Date().toTimeString().slice(0, 8)
+const log = (m: string) => console.log(`[${ts()}] ${m}`)
+const brainId = sanitizeBrainId(args.id!)
+const wanted = new Set(args.transports!.split(',').map((s) => s.trim().toLowerCase()))
+
+// 1. Models must be up before we join the mesh, so the brain never advertises itself without being able to answer.
+log(`waiting for llama.cpp servers (chat ${args['llm-url']}, embeddings ${args['embed-url']})…`)
+await waitForServer(args['embed-url']!, 'embedding server')
+await waitForServer(args['llm-url']!, 'chat server')
+
+const t0 = performance.now()
+const { index, embedded } = await ManualIndex.build({
+  manualsDir: process.env.MANUALS_DIR ?? join(repoRoot, 'manuals'),
+  embedder: llamaEmbedder(args['embed-url']!),
+  cachePath: join(dataDir, 'index-cache.json'),
+  modelId: 'bge-small-en-v1.5-q8_0',
+})
+log(`indexed ${index.chunks.length} manual sections (${embedded} newly embedded) in ${Math.round(performance.now() - t0)} ms`)
+
+// 2. Join the mesh.
+const ditto = await openDitto({
+  cfg: loadConfig(),
+  deviceName: args.name!,
+  meta: { r: 'brain', n: args.name!, z: args.zone, p: 'node' },
+  persistenceDirectory: join(dataDir, `ditto-${brainId}`),
+  logLevel: args.verbose ? 'Debug' : 'Warning',
+  transports: { ble: wanted.has('ble'), lan: wanted.has('lan'), awdl: wanted.has('awdl') },
+  offline: args.offline,
+  denyPeerNames: args['deny-peer'],
+})
+log(`joined mesh as "${args.name}" (${brainId}) · Ditto ${Ditto.VERSION} · transports ${[...wanted].join('+')}${args.offline ? ' · offline' : ''}`)
+if (args['deny-peer']!.length) log(`simulated range: refusing direct links to ${args['deny-peer']!.join(', ')}`)
+
+let lastSig = ''
+const presence = ditto.presence.observe((graph) => {
+  const v = buildMesh(graph as unknown as GraphLike)
+  const sig = v.peers.map((p) => `${p.name}:${p.hops}:${p.direct.join('+')}`).join(',')
+  if (sig === lastSig) return
+  lastSig = sig
+  log(`mesh: ${v.peers.length ? v.peers.map((p) => `${p.name} ${p.hops === 1 ? p.direct.map((t) => TRANSPORT_LABEL[t] ?? t).join('+') : p.hops === null ? 'no path' : `${p.hops} hops`}`).join(' · ') : 'no peers yet'}`)
+})
+
+// 3. Answer questions.
+const answerer = new Answerer(ditto, index, {
+  brainId,
+  llmUrl: args['llm-url']!,
+  modelName: args.model!,
+  flushMs: Number(args['flush-ms']),
+  flushTokens: Number(args['flush-tokens']),
+  log,
+})
+answerer.start()
+log('ready: answering questions from the mesh')
+
+const shutdown = async () => {
+  log('shutting down')
+  answerer.stop()
+  presence.stop()
+  ditto.sync.stop()
+  await ditto.close()
+  process.exit(0)
+}
+process.on('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)

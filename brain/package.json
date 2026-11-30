@@ -2,14 +2,16 @@
   "name": "galley-brain",
   "version": "0.1.0",
   "private": true,
-  "description": "Galley Brain Pi node: Ditto mesh peer, RAG over crew manuals, mesh dashboard. Phase 1 ships only the mesh probe.",
+  "description": "Galley Brain Pi node: Ditto mesh peer that answers crew questions with RAG over the manuals, plus a mesh probe.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
+    "brain": "node --disable-warning=ExperimentalWarning src/cli/brain.ts",
     "probe": "node --disable-warning=ExperimentalWarning src/cli/mesh-probe.ts",
+    "rag": "node --disable-warning=ExperimentalWarning src/cli/rag.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\""
   },
