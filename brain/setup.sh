@@ -139,13 +139,17 @@ BRAIN_ARGS=--id pi_galley_1 --transports ble,lan
 EOF
 fi
 unit() { sudo tee "/etc/systemd/system/$1.service" >/dev/null; }
+# 3 threads, not 4: llama.cpp waits for its slowest thread on every token, so on a 4-core Pi any other work (the
+# desktop, the brain, a browser showing the dashboard) stalls all four. Measured with llama-bench on the Pi 5:
+# generation 11.0 tok/s with 3 threads vs 10.1 with 4; prompt reading 82 vs 100 tok/s. With the dashboard open on
+# the Pi's own screen, 4 threads fell to 3.6 tok/s in the brain (docs/streaming.md).
 unit galley-llm-chat <<EOF
 [Unit]
 Description=Galley Brain LLM (llama.cpp, $MODELS/chat.gguf)
 After=network.target
 [Service]
 User=$RUN_USER
-ExecStart=/opt/llama.cpp/llama-server -m $MODELS/chat.gguf --host 127.0.0.1 --port 8080 -c 2048 -np 1 -t 4
+ExecStart=/opt/llama.cpp/llama-server -m $MODELS/chat.gguf --host 127.0.0.1 --port 8080 -c 2048 -np 1 -t 3
 Restart=always
 RestartSec=3
 [Install]

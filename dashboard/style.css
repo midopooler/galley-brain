@@ -61,7 +61,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(3
 .link.AccessPoint, .link.Multicast { stroke: var(--lan); }
 .link.P2PWiFi { stroke: var(--p2p); }
 .link.WebSocket { stroke: var(--ws); stroke-dasharray: 3 5; }
-.link.live { stroke-width: 6; stroke-dasharray: 10 8; animation: flow .6s linear infinite; filter: drop-shadow(0 0 6px var(--amber)); stroke: var(--amber); }
+.link.live { stroke-width: 6; stroke-dasharray: 10 8; animation: flow .6s steps(6) infinite; stroke: var(--amber); }
 @keyframes flow { to { stroke-dashoffset: -18; } }
 .node { transition: transform .6s ease; }
 .node circle { stroke-width: 3; }

@@ -10,8 +10,7 @@ Everything here is fictional: Aerolume is not a real airline, and the manuals ar
 | - | - |
 | Raspberry Pi 5 running the brain | `brain/setup.sh` done ([docs/pi-setup.md](docs/pi-setup.md)). Fan fitted (the CanaKit case fan is fine). |
 | 3 or more crew devices with the app | Android and/or iPhone. The full "wow" version uses 5 (6+ devices with the Pi). The minimum for the kill-a-node step is 3: one asker and two relays. |
-| A laptop for the dashboard | Shows the brain's live view of the mesh. Connects to the Pi with an Ethernet cable (see [Dashboard without the router](#dashboard-without-the-router)). The laptop is not part of the mesh unless you also run the mesh probe on it. |
-| Ethernet cable (+ USB-C adapter for a Mac) | Laptop ↔ Pi, for the dashboard only. |
+| A monitor + USB mouse on the Pi (or a laptop) for the dashboard | Shows the brain's live view of the mesh. Simplest: a monitor on the Pi's HDMI port, which needs no network at all (see [Dashboard without the router](#dashboard-without-the-router)). The mouse is for the *Simulated range* ticks. |
 | Power for everything | Phones lose charge quickly with Bluetooth and the screen always on. |
 
 **The Mac as a crew node.** If you're short of phones, the Mac can be a relay with the mesh probe (`cd brain && npm run probe -- --name "Mac galley" --offline`). Run it from macOS **Terminal**, not from an editor's built-in terminal, so macOS can ask for Bluetooth and Local Network permission. Without Bluetooth it can still link to iPhones over Apple P2P Wi-Fi (AWDL), but not to the Pi or Android phones.
@@ -21,7 +20,7 @@ Everything here is fictional: Aerolume is not a real airline, and the manuals ar
 1. **Every device must sign in online once.** Open the app on every phone (and the brain and probe) with internet on. The development sign-in lasts about 3 days, after which a device has to come online again ([ditto-notes §3](docs/ditto-notes.md#3-identity-auth-and-licensing-in-v5-the-big-one)).
 2. Install the latest builds (`cd android && ./gradlew installDebug`; for iOS, run from Xcode).
 3. In each app, set the **crew name** and **zone** on first launch. Use short, distinct names you can read on the dashboard (e.g. "Ana", "Ben", "Chen").
-4. Set up the dashboard cable link once ([below](#dashboard-without-the-router)) and check you can open it.
+4. Check the dashboard opens where you'll show it: the Pi's own monitor (`kiosk.sh`) or a laptop ([below](#dashboard-without-the-router)).
 5. Optional: clear old test data with **Reset demo data** on the dashboard. This deletes **all** notes, questions and answers on every connected device and can't be undone.
 
 ## Table layout
@@ -34,10 +33,10 @@ All devices on one table are well within Bluetooth range of each other, so "out 
  │  [Pi brain]      [R1 relay]                         [A asker]     │
  │   + fan          ticked                             UNTICKED      │
  │                                                                   │
- │  [laptop:        [R2 relay]        [C crew]         [D crew]      │
+ │  [monitor:       [R2 relay]        [C crew]         [D crew]      │
  │   dashboard]     ticked            ticked           UNTICKED      │
  └───────────────────────────────────────────────────────────────────┘
-        ▲ Ethernet cable from laptop to Pi (dashboard only)
+        ▲ monitor + mouse on the Pi's HDMI/USB (dashboard only, no network)
 ```
 
 | Device | Role | Simulated range | What it shows during the demo |
@@ -54,7 +53,7 @@ With only 3 crew devices, use A, R1 and R2 and skip C and D.
 
 1. Router **off** (unplug it). The Pi loses its Wi-Fi network; that's expected.
 2. On every phone: **airplane mode on, then Bluetooth on and Wi-Fi on** (not joined to any network). Screen auto-lock **off**. iOS restricts Bluetooth for background apps, so keep the app **open in the foreground** on every iPhone. On Android, enable *Developer options → Stay awake* while charging.
-3. Open the dashboard on the laptop. Untick **A** and **D**. Within a few seconds they move to the outer ring ("2 hops via …").
+3. Open the dashboard (`~/galley-brain/brain/kiosk.sh` on the Pi, or a laptop browser). Untick **A** and **D**. Within a few seconds they move to the outer ring ("2 hops via …").
 4. **Warm up the links.** Add a note on A ("Pre-flight check") and wait until it shows on every device. The first sync after a Bluetooth reconnect has sometimes taken 1.5 to 2 minutes; once links are warm, a note crosses 2 hops in about 3 s ([phase1-testing.md](docs/phase1-testing.md#results-first-hardware-run-2026-11-30)).
 5. On the dashboard, check that **both R1 and R2 have a line to A**. Ditto's docs say it keeps the links it already has and doesn't open a new Bluetooth link as a fallback when a Wi-Fi link drops ([ditto-notes §8](docs/ditto-notes.md#8-transports)). Don't count on a new link appearing mid-demo: the second path must already exist before you switch R1 off.
 
@@ -78,11 +77,11 @@ Set the simulated range **before** warming up (step 3 before step 4). Every rang
 
 ## 2-minute video shot list
 
-Record the phones' screens (iOS Control Center screen recording; Android quick-settings Screen record), the dashboard (QuickTime screen recording on the Mac), and the table with a camera. Clap once on camera at the start of each take to line up the recordings.
+Record the phones' screens (iOS Control Center screen recording; Android quick-settings Screen record), the dashboard (film the Pi's monitor; or, with a laptop, QuickTime screen recording), and the table with a camera. Clap once on camera at the start of each take to line up the recordings.
 
 | Time | Shot | On screen | Caption / voice-over |
 | - | - | - | - |
-| 0:00–0:08 | Wide: the table. Hand unplugs the router. | Pi, phones, laptop. | "35,000 ft. No internet." |
+| 0:00–0:08 | Wide: the table. Hand unplugs the router. | Pi, monitor, phones. | "35,000 ft. No internet." |
 | 0:08–0:15 | Close-up: a phone's status bar. | Airplane mode, Bluetooth on. | "Crew phones in airplane mode." |
 | 0:15–0:25 | Dashboard, full screen. | Live mesh graph, Pi at the centre. | "An onboard Raspberry Pi runs a local AI over the crew manual. Phones mesh over Bluetooth with Ditto." |
 | 0:25–0:35 | Dashboard: untick A. | A slides to the outer ring. | "Simulated range: this phone can't reach the Pi directly." |
@@ -98,9 +97,27 @@ Use the timings you measure on the day for the "~N s" caption. Don't add numbers
 
 ## Dashboard without the router
 
-The dashboard is a web page served by the brain on port 8787. With the router on, it's at `http://galley-brain.local:8787`. With the router off, connect the laptop to the Pi with an Ethernet cable and let the Pi hand the laptop an address.
+The dashboard is a web page served by the brain on port 8787. With the router on, it's at `http://galley-brain.local:8787`.
+
+### Option A: a monitor on the Pi (recommended)
+
+Raspberry Pi OS with desktop logs in automatically, so a monitor on the Pi's HDMI port can show the dashboard with no network at all. From a terminal on the Pi, or over SSH before you switch the router off:
+```bash
+~/galley-brain/brain/kiosk.sh        # full-screen dashboard; KIOSK_SCALE=1.5 for bigger text
+~/galley-brain/brain/kiosk.sh stop   # close it (or Alt+F4 with a keyboard)
+```
+Plug a USB mouse into the Pi to click the *Simulated range* ticks.
+
+The browser takes CPU from the model. Answers slowed from 8.4 to 5.9 tokens/s with the dashboard on the Pi's screen and llama.cpp on 4 threads ([streaming.md](docs/streaming.md#showing-the-dashboard-on-the-pis-own-screen)). With 3 threads (`setup.sh` now uses 3) the impact should be much smaller; measure it on the day. On a Pi set up before this change, switch once:
+```bash
+sudo sed -i 's/ -t 4$/ -t 3/' /etc/systemd/system/galley-llm-chat.service && sudo systemctl daemon-reload && sudo systemctl restart galley-llm-chat
+```
+
+### Option B: a laptop on an Ethernet cable
 
 > Not yet tested on this Pi. Run these steps once with the router still on, then test with it off.
+
+Connect the laptop to the Pi with an Ethernet cable (a MacBook needs a USB-C Ethernet adapter) and let the Pi hand the laptop an address.
 
 On the Pi (once):
 ```bash
@@ -113,6 +130,8 @@ Test:
 2. Open `http://10.42.0.1:8787` on the laptop. `http://galley-brain.local:8787` should also work over the cable.
 3. Unplug the router and reload: the dashboard should keep working.
 4. SSH over the same cable: `ssh midopooler@10.42.0.1`.
+
+The Pi also offers itself as a gateway on that cable. If the Mac loses its internet while the cable is in, open *System Settings → Network → ⋯ → Set Service Order* and move Wi-Fi above the Ethernet adapter.
 
 **Don't plug the Pi into a real network with this profile active**: it would offer addresses on that network. After the demo, remove it with `sudo nmcli connection delete galley-dashboard`.
 
@@ -140,7 +159,7 @@ A repeated identical question can show a much faster first token (about 0.2 s) b
 | - | - |
 | A device shows "not seen" on the dashboard | Toggle its Bluetooth off and on, keep the app in the foreground, wait up to 2 minutes. |
 | Questions stay QUEUED with the brain reachable | On the Pi: `journalctl -u galley-brain -f`. The brain logs every claim and answer. |
-| Dashboard says "reconnecting…" | Check the cable; the brain may have restarted (it comes back on its own in a few seconds). |
+| Dashboard says "reconnecting…" | The brain may have restarted; it comes back on its own in a few seconds. On a laptop, check the cable. |
 | An app won't sync at all after a few days offline | Its development sign-in expired. Bring it online once (router on) and reopen the app. |
 | Pi temperature chip is red | Wait a minute between questions; check the fan. |
 | An answer leaves out a condition from the manual | The model is small (1.5B parameters) and occasionally condenses steps; for example, one anaphylaxis answer dropped "if no medical professional is on board". The cited section is the authority. Say so if asked. |

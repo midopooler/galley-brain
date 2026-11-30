@@ -44,6 +44,26 @@ First answer on the old setup (Q4_K_M, 3 sections): first word **10.1 s** on the
 
 Test set used after each change (all correct with the final prompt on Q4_0): power bank smoking, AED location, NFML meaning, first aid kit locations, severe turbulence, nut allergy procedure, and a Wi-Fi password question that must be refused.
 
+## Showing the dashboard on the Pi's own screen
+
+The Pi runs Raspberry Pi OS with desktop, so `brain/kiosk.sh` can show the dashboard full-screen on a monitor plugged into the Pi, with no laptop or network needed. It costs answer speed, because the browser competes with llama.cpp for the 4 CPU cores. Measured 2026-11-30 with the same question each time (nut allergy procedure, 153 tokens, asked from the iPhone):
+
+| Setup | Generation | Answer complete |
+| - | - | - |
+| No browser on the Pi, llama.cpp 4 threads | 8.4 tok/s | 18.3 s |
+| Dashboard on the Pi's screen, first version (glowing path animated at 60 fps, graph rebuilt 4×/s) | 3.6 tok/s | 42.8 s |
+| Glow removed | 4.0 tok/s | 38.3 s |
+| Graph and feed redrawn only when they change; path animated at 10 fps | 5.9 tok/s | 26.1 s |
+
+llama.cpp waits for its slowest thread on every token, so on a 4-core Pi anything else that runs (the desktop, the brain, a browser) stalls all four threads. `llama-bench` on the idle Pi (desktop logged in, brain running):
+
+| Threads | Prompt reading (pp256) | Generation (tg64) |
+| - | - | - |
+| 3 | 82.2 tok/s | **11.0 tok/s** |
+| 4 | **100.1 tok/s** | 10.1 tok/s |
+
+Three threads generate faster even with no browser open, at the cost of about 0.6 s more before the first word on a typical 280-token prompt. `setup.sh` now uses `-t 3`. The end-to-end measurement with 3 threads and the dashboard on the Pi's screen is still to do.
+
 ## Thermal note
 
 `llama-bench` pushed the Pi to **76 °C**. A Pi 5 starts throttling at around 80–85 °C, so keep the case fan connected during demos; we'll log temperature during the Phase 3 rehearsal.

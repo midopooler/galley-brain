@@ -100,10 +100,11 @@ function streamingAskers() {
   return state.feed.questions.filter((q) => live.has(q._id)).map((q) => q.askedBy?.name).filter(Boolean)
 }
 
+let graphHtml = ''
 function renderGraph() {
   const mesh = state.mesh
   const svg = $('graph')
-  if (!mesh) { svg.innerHTML = ''; $('graph-note').textContent = 'Waiting for the brain…'; return }
+  if (!mesh) { svg.innerHTML = graphHtml = ''; $('graph-note').textContent = 'Waiting for the brain…'; return }
   const pos = layout(mesh)
   const nameOf = (k) => (k === mesh.local.peerKey ? mesh.local : mesh.peers.find((p) => p.peerKey === k))
   const askers = new Set(streamingAskers().map((n) => n.toLowerCase()))
@@ -148,7 +149,13 @@ function renderGraph() {
   }
   for (const p of mesh.peers) drawNode(p, false)
   drawNode(mesh.local, true)
-  svg.innerHTML = parts.join('')
+  // Feed updates arrive 4 times a second while an answer streams; rebuilding an unchanged graph would restart its
+  // animation and, on the Pi's own screen, take CPU from the model (measured: 8.4 → 3.6 tokens/s).
+  const html = parts.join('')
+  if (html !== graphHtml) {
+    graphHtml = html
+    svg.innerHTML = html
+  }
   const reachable = mesh.peers.filter((p) => p.hops !== null).length
   $('graph-note').textContent = reachable
     ? `${reachable} device${reachable === 1 ? '' : 's'} can reach the brain · inner ring: direct link · outer ring: through other devices`
@@ -166,11 +173,11 @@ function answerText(a) {
   return Object.keys(a.chunks ?? {}).sort().map((k) => a.chunks[k]).join('')
 }
 
+let feedHtml = ''
 function renderFeed() {
   const qs = state.feed.questions
   $('feed-count').textContent = qs.length ? `latest ${qs.length}` : ''
-  if (!qs.length) { $('feed').innerHTML = '<li class="muted small">No questions yet. Ask one on any crew phone.</li>'; return }
-  $('feed').innerHTML = qs.slice(0, 8).map((q) => {
+  const html = !qs.length ? '<li class="muted small">No questions yet. Ask one on any crew phone.</li>' : qs.slice(0, 8).map((q) => {
     const a = bestAnswer(q._id)
     const st = a?.status === 'done' || q.status === 'answered' ? 'answered' : a || q.status === 'answering' ? 'answering' : q.status === 'failed' ? 'failed' : 'queued'
     const seat = q.seat ? ` · seat ${esc(q.seat)}` : ''
@@ -180,6 +187,9 @@ function renderFeed() {
     return `<li class="qa"><div class="meta"><span class="st ${st}">${st.toUpperCase()}</span><span>${esc(q.askedBy?.name ?? '?')} · ${esc(q.zone ?? '')}${seat}</span></div>
       <div class="q">${esc(q.text)}</div>${body}${src}${perf}</li>`
   }).join('')
+  if (html === feedHtml) return
+  feedHtml = html
+  $('feed').innerHTML = html
 }
 
 // ---- Simulated range ---------------------------------------------------------------------------------
