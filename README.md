@@ -4,8 +4,6 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 4 (Ditto agent skill) done.** [`skills/ditto/`](skills/ditto) teaches a coding agent to write correct Ditto v5 code. In the acceptance run, a fresh Claude Code session built a working peer-to-peer notes app using only the skill; it then synced between a Mac and the Raspberry Pi with both offline ([record](docs/skill-acceptance/README.md)). The demo itself (Phase 3): a question asked on an iPhone 2 hops from the Pi gets a streamed, cited answer, and switching off a relay mid-answer doesn't stop it ([DEMO.md](DEMO.md)). Verified Ditto v5.2 notes: [`docs/ditto-notes.md`](docs/ditto-notes.md).
-
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
 [![Watch: how the Galley Brain mesh works (4 min)](https://img.youtube.com/vi/FCh3OFfJshU/maxresdefault.jpg)](https://youtu.be/FCh3OFfJshU)
