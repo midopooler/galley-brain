@@ -51,6 +51,10 @@ targets:
         NSLocalNetworkUsageDescription: Galley Brain uses the local network and peer-to-peer Wi-Fi to sync with nearby crew devices.
         NSBonjourServices: [_http-alt._tcp.]
         UIBackgroundModes: [bluetooth-central, bluetooth-peripheral]
+        # galleybrain:// links. Only Debug builds act on them (MeshStore.handleDebugURL), for scripted device tests.
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.galleybrain.crew
+            CFBundleURLSchemes: [galleybrain]
         # Ditto settings, injected from the repo-root .env via Config/Secrets.xcconfig (scripts/ios-secrets.sh)
         GalleyDittoDatabaseID: $(GALLEY_DITTO_DATABASE_ID)
         GalleyDittoConnectMode: $(GALLEY_DITTO_CONNECT_MODE)

@@ -45,7 +45,7 @@ flowchart LR
 **Verified on hardware so far (2026-11-30):**
 - iPhone 15 Pro (iOS 26) ↔ Mac (Node probe, Apple P2P Wi-Fi only, LAN and cloud upload off): linked in about 3 s, and notes synced both ways over AWDL.
 - Pixel 9a (Android 17) ↔ iPhone 15 Pro with the Pixel's LAN and Wi-Fi Aware switched off: the link showed **Bluetooth LE only**, and a note from the Pixel appeared on the iPhone within about 3 s.
-- **Multi-hop, phones in airplane mode:** Mac (AWDL only, offline) ⟷ iPhone ⟷ Pixel (Bluetooth). The Mac and Pixel share no radio, so the iPhone relayed every note: Pixel → Mac in 3.5 s, Mac → Pixel in 2.6 s. Details: [`docs/phase1-testing.md`](docs/phase1-testing.md#results-first-hardware-run-2026-11-30).
+- **Multi-hop, phones in airplane mode:** Mac (AWDL only, offline) ⟷ iPhone ⟷ Pixel (Bluetooth). The Mac and Pixel share no radio, so the iPhone relayed every note: Pixel → Mac in 3.5 s, Mac → Pixel in 2.6 s; iPhone → Pixel (Bluetooth) in 2.6 to 2.7 s once the link is warm. The first sync after a Bluetooth reconnect has been slow (up to about 1.5 min); that's under investigation. Details: [`docs/phase1-testing.md`](docs/phase1-testing.md#results-first-hardware-run-2026-11-30).
 
 ## Run it
 

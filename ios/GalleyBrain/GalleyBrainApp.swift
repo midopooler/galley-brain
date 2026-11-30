@@ -15,6 +15,9 @@ struct GalleyBrainApp: App {
                     UIApplication.shared.isIdleTimerDisabled = true
                     await store.open()
                 }
+                #if DEBUG
+                .onOpenURL { url in Task { await store.handleDebugURL(url) } }
+                #endif
         }
     }
 }

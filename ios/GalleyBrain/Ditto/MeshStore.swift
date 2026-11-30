@@ -175,6 +175,23 @@ final class MeshStore {
         catch { print("[ditto] insert question failed: \(error)") }
     }
 
+    #if DEBUG
+    /// Debug builds only: lets test scripts post a note as this device, e.g.
+    /// `xcrun devicectl device process launch --device <UDID> --payload-url 'galleybrain://debug/note?text=Hello' dev.galleybrain.crew`
+    /// Used to time iPhone-originated sync on real hardware without tapping the screen.
+    func handleDebugURL(_ url: URL) async {
+        guard url.scheme == "galleybrain", url.host == "debug", url.path == "/note",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let text = items.first(where: { $0.name == "text" })?.value, !text.isEmpty
+        else { return }
+        // A cold launch delivers the URL before the store is open; wait up to 10 s for sync.
+        for _ in 0..<50 where ditto == nil || status != .syncing {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        await addNote(body: text, kind: items.first(where: { $0.name == "kind" })?.value ?? "info")
+    }
+    #endif
+
     // MARK: Presence → mesh view
 
     nonisolated private static func view(of graph: DittoPresenceGraph) -> MeshTopology.View {

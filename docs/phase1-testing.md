@@ -95,9 +95,13 @@ The Mac and the Pixel share **no** radio (Mac: AWDL only; Pixel: no AWDL), so ev
 | 2 | **Pixel → iPhone → Mac (2 hops)** | BLE → AWDL | **3.5 s** |
 | 5 | **Mac → iPhone → Pixel (2 hops)** | AWDL → BLE | **2.6 s** |
 | 6 | Mac → iPhone → Pixel (2 hops) | AWDL → BLE | **2.6 s** |
-| 7 | iPhone → Mac + Pixel | | not run yet (needs a note typed on the iPhone) |
+| 7 | iPhone → Mac (1 hop) / iPhone → Pixel (1 hop) | AWDL / BLE | 3.1 s / **86.6 s** (first sync right after the iPhone app restarted) |
+| 8 | iPhone → Mac / iPhone → Pixel | AWDL / BLE | 0.2 s / **2.7 s** |
+| 9 | iPhone → Mac / iPhone → Pixel | AWDL / BLE | 3.2 s / **2.6 s** |
 
 Notes on this run:
+- iPhone notes (7–9) were posted with the Debug-only link `galleybrain://debug/note?text=…`, sent by `xcrun devicectl device process launch --payload-url …`, because a physical iPhone's screen can't be tapped from a script.
+- **Cold-link observation:** both slow Bluetooth results (test 1, about 2 min; test 7, 86.6 s) were the **first sync over the iPhone↔Pixel BLE link right after the iPhone reconnected** (airplane mode toggled / app reinstalled). On the same link a minute later it took 2.6 to 2.7 s. Not yet explained; it matters for the "kill a node, mesh heals" demo, so it's a Phase 3 investigation (Ditto debug logs, warm-up before filming).
 - Tests 1 and 4 looked slow (around 2 min, or "never") on the Pixel. The notes had arrived, but the Android list kept its scroll position and hid new items above the fold. Fixed in the app (lists now follow new items while you're at the top); tests 5 and 6 are after the fix.
 - Mid-run, the Pixel's Wi-Fi was switched on in airplane mode and joined the home network, and the iPhone's Wi-Fi was on too. That doesn't change the data path (no uploads, Mac offline, no shared radio between Mac and Pixel), but it isn't the "router off" setup yet. The 6+ device, router-off rehearsal is part of Phase 3.
 - The Mac can't use Bluetooth from a process started by the Claude Code CLI: macOS kills it because the CLI has no `NSBluetoothAlwaysUsageDescription` (Terminal.app has none either). AWDL works without that permission.
