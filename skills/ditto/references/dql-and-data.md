@@ -37,7 +37,7 @@ UPDATE answers SET status = 'done', chunks.c0007 = :piece UNSET draft WHERE _id 
 ## SELECT and DELETE
 
 - `SELECT * FROM notes WHERE author = :a ORDER BY createdAt DESC LIMIT 50` works in `execute` and in observers. **Not** in subscriptions (they reject `ORDER BY`, `LIMIT` and joins) [§6, §16b].
-- `DELETE FROM notes WHERE _id = :id` works; `mutatedDocumentIDsV2()` (JS) lists what changed [§16b].
+- `DELETE FROM notes WHERE _id = :id` works, and **the deletion syncs**: documents deleted on one peer disappeared from every linked device (a fresh peer afterwards never received them). `mutatedDocumentIDsV2()` (JS) lists what changed [§16b].
 
 ## Model shared data as MAPs, not arrays
 
