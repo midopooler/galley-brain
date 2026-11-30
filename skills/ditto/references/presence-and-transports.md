@@ -79,6 +79,10 @@ Required for BLE with iOS and Android peers [§8, §16a]:
 
 Verified: the Node SDK on a Raspberry Pi 5 (Debian 13, BlueZ 5.82) formed BLE links with an iPhone and a Pixel.
 
+**Run one Bluetooth-using Ditto process per machine.** When a second Node peer with BLE ran on the same Pi, the first one logged L2CAP errors (24 in 3 minutes, against none before and after) and the second one's Bluetooth link kept dropping. Turn BLE off (`c.peerToPeer.bluetoothLE.isEnabled = false`) in any extra process on the same machine, for example a CLI test peer [§16b].
+
+Presence also shows every peer on the same **database**, including other apps' devices, because one database ID is one mesh [§16b].
+
 ## macOS Node peers
 
 macOS kills a Node process that touches Bluetooth when its responsible app (Terminal, an IDE, a coding CLI) has no `NSBluetoothAlwaysUsageDescription`. Run Node peers on a Mac with Bluetooth off (`c.peerToPeer.bluetoothLE.isEnabled = false`) and use LAN or AWDL; AWDL and LAN don't need that permission [§16a].

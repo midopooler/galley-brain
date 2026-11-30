@@ -1,0 +1,27 @@
+{
+  "name": "ditto-p2p-notes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal command-line notes app that syncs peer to peer with Ditto SDK 5.x",
+  "type": "module",
+  "bin": {
+    "notes": "dist/notes.js"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "node dist/notes.js run",
+    "notes": "node dist/notes.js",
+    "check:local": "node scripts/local-sync-check.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@dittolive/ditto": "5.2.0",
+    "dotenv": "18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

@@ -4,7 +4,7 @@
 
 At 35,000 ft there's no reliable internet. A small onboard box (a Raspberry Pi) runs a local LLM over a crew manual. Crew phones and tablets form a Ditto mesh over Bluetooth LE, peer-to-peer Wi-Fi and LAN. Anyone can ask a question; the Pi answers; the answer streams in token by token on every device, including devices several hops away from the Pi.
 
-> **Status: Phase 3 (demo polish) done.** A question asked on an iPhone 2 hops from the Raspberry Pi gets a streamed, cited answer (first words in about 2–6 s). The brain serves a live mesh dashboard showing the path an answer takes, with simulated range for table-top demos. The apps have one-tap quick questions. How to run and film the demo: [`DEMO.md`](DEMO.md). Rehearsed on an all-Bluetooth mesh with the phones in airplane mode: switching off a relay in the middle of an answer didn't stop it (the brain dropped the dead relay in 7–10 s, and the answer completed through the other relay). A run with the router actually unplugged is still to do ([DEMO.md](DEMO.md#rehearsal-results-2026-11-30)). Plan: [`docs/plan.md`](docs/plan.md). Verified Ditto v5.2 notes: [`docs/ditto-notes.md`](docs/ditto-notes.md).
+> **Status: Phase 4 (Ditto agent skill) done.** [`skills/ditto/`](skills/ditto) teaches a coding agent to write correct Ditto v5 code. In the acceptance run, a fresh Claude Code session built a working peer-to-peer notes app using only the skill; it then synced between a Mac and the Raspberry Pi with both offline ([record](docs/skill-acceptance/README.md)). The demo itself (Phase 3): a question asked on an iPhone 2 hops from the Pi gets a streamed, cited answer, and switching off a relay mid-answer doesn't stop it ([DEMO.md](DEMO.md)). Verified Ditto v5.2 notes: [`docs/ditto-notes.md`](docs/ditto-notes.md).
 
 The airline, manuals and procedures in this project are **fictional and synthetic**. They're not real airline procedures and must not be used for real operations.
 
@@ -41,6 +41,7 @@ flowchart LR
 | [`brain/`](brain) | Node 26 + TypeScript, Ditto JS SDK 5.2.0, llama.cpp (Qwen2.5-1.5B-Instruct Q4_0 + bge-small), RAG over the manuals; `setup.sh` installs it on a Pi | ✅ Phase 2 |
 | [`dashboard/`](dashboard) | Live mesh graph, Q&A feed and demo controls. Plain HTML/JS served by the brain over Server-Sent Events (no internet or build step) | ✅ Phase 3 |
 | [`manuals/`](manuals) | Synthetic crew manuals for the fictional airline Aerolume | ✅ |
+| [`skills/ditto/`](skills/ditto) | Agent skill for writing Ditto v5 code, distilled from this build | ✅ Phase 4 |
 
 **How the data moves:** every device subscribes to `notes`, `questions` and `answers` (Ditto only relays documents a device itself subscribes to, so this is what makes multi-hop work). Each device scopes these collections to `SmallPeersOnly`, so no app data is uploaded to Ditto Server. With the internet off, everything you see on another device came over the mesh. Details in [`docs/plan.md`](docs/plan.md) §3.
 
@@ -85,6 +86,18 @@ cd android && ./gradlew testDebugUnitTest
 ```
 The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 
+## The Ditto agent skill
+
+[`skills/ditto/`](skills/ditto) packages what this build taught us about Ditto v5 for coding agents (Claude Code and others that read `SKILL.md` skills). It covers:
+- the v5 mental model and a build order;
+- the mistakes we hit, each with its fix;
+- patterns that worked on the mesh;
+- Node/TypeScript, Swift and Kotlin skeletons taken from code that ran on our devices.
+
+Every statement points to a section of [`docs/ditto-notes.md`](docs/ditto-notes.md). It complements Ditto's own docs MCP server: that answers what the API is, and the skill covers how to build with it without the traps.
+
+To use it in another project, copy `skills/ditto/` to that project's `.claude/skills/ditto/` (or `~/.claude/skills/ditto/` for all projects). [`evals/two-device-notes-node/`](skills/ditto/evals/two-device-notes-node) is the acceptance test, in the format `claude plugin eval` reads.
+
 ## Roadmap
 
 | Phase | Goal | State |
@@ -93,7 +106,7 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | 1 | Mesh skeleton: Android + iOS notes/questions sync offline; mesh debug screen | ✅ verified on Pixel 9a + iPhone 15 Pro + Mac |
 | 2 | The brain: Pi joins the mesh, RAG over manuals, streamed and cited answers | ✅ 2-hop answer verified ([streaming.md](docs/streaming.md)) |
 | 3 | Demo polish: crew UI, live mesh dashboard, "kill a node" walkthrough, `DEMO.md` | ✅ dashboard, quick questions and kill-a-node rehearsed on devices; router-unplugged run pending |
-| 4 | Ditto agent skill (`skills/ditto/`) | next |
+| 4 | Ditto agent skill (`skills/ditto/`) | ✅ fresh agent built a 2-device notes app with it ([record](docs/skill-acceptance/README.md)) |
 
 ## Limitations (so far)
 
@@ -114,5 +127,6 @@ The iOS logic tests are in `ios/GalleyBrainTests` (run with ⌘U in Xcode).
 | Qwen2.5-1.5B-Instruct GGUF | Apache-2.0 |
 | bge-small-en-v1.5 GGUF | MIT |
 | Node.js | MIT |
+| TypeScript, `@types/node` (dev dependencies of `brain/` and the skill acceptance app) | Apache-2.0, MIT |
 
 This is an independent community project. It isn't affiliated with or endorsed by DittoLive Incorporated.

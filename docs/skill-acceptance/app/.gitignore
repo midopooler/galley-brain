@@ -1,0 +1,11 @@
+# Secrets: never commit
+ditto-credentials.txt
+.env
+.env.*
+!.env.example
+
+# Build output, dependencies, local Ditto stores
+node_modules/
+dist/
+ditto-data/
+*.log

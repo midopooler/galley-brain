@@ -33,6 +33,8 @@ Follow this order. Several steps only work before `sync.start()`, and getting it
    | `smallPeersOnly` + shared key | Fully air-gapped production | An **offline licence token** (issued by Ditto, usually under a production agreement; 30 days by default) plus a shared key | Yes |
 
    Default to development mode unless the user has an offline licence token. Never pass `privateKey: null` to `smallPeersOnly`: that turns off transport encryption [§3].
+
+   **One database ID is one mesh.** Every app and test using the same database ID links up, shows up in presence, and shares collections *by name*. Give each app (and each experiment) its own database, or at least collection names nobody else uses. Never point a test at a database that real devices use [§16b].
 2. **Keep credentials out of git**: a gitignored `.env` or config file, plus a committed `.env.example`. **Don't name your variables `DITTO_*`.** Ditto's core reads every `DITTO_`-prefixed environment variable as one of its own system parameters and logs a warning for each one it doesn't know. Use your app's prefix, such as `NOTES_DITTO_DATABASE_ID` [§15 #8].
 3. **Open Ditto and set the auth handler before starting sync.** In server mode the expiration handler does the login; it fires immediately on a fresh install, and `sync.start()` throws in JS if no handler is set [§3].
 4. **Keep data off the cloud if it should stay on devices.** Run `ALTER SYSTEM SET USER_COLLECTION_SYNC_SCOPES = :scopes` with `{collection: 'SmallPeersOnly'}`. Do it **before `sync.start()`, on every launch**, because the setting resets each time Ditto opens. It controls what a device *sends*; a device that is online can still download what other peers uploaded [§6, §16a].
@@ -49,6 +51,9 @@ Complete per-platform skeletons that do all of the above are in `references/setu
 | Symptom | Cause | Fix |
 | - | - | - |
 | Code from a tutorial doesn't compile (`DittoIdentity`, `collection().find`) | v4 API | Use `DittoConfig` + `connect`, and DQL through `execute` [§3, §5] |
+| A test app receives documents nobody wrote in it, or leaks test data onto other devices | It shares a database ID and a collection name with another app | Separate database per app or test; unique collection names [§16b] |
+| Node: data folder isn't where you expect; second process fails with `persistenceDirectoryLocked` | A relative `persistenceDirectory` resolves under Ditto's root (e.g. `~/Library/Application Support/ditto`); one instance per folder | Pass an absolute path, one folder per peer [§16b] |
+| Bluetooth errors (L2CAP aborts) on a Linux machine running two Ditto processes | Both processes use the one Bluetooth adapter | One Bluetooth-using Ditto process per machine; turn BLE off in any extra one [§16b] |
 | Ditto logs *"environment variable … is not a known system parameter"* | App config named `DITTO_*` | Rename with your own prefix [§15 #8] |
 | Data reaches direct neighbours but never crosses 2 hops | The middle device doesn't subscribe to that collection | Every relay subscribes [§6] |
 | `registerSubscription` throws *"Unsupported feature: Limit or Order by"* | `ORDER BY`/`LIMIT` in a subscription | Subscribe broadly; sort and limit in the observer [§16b] |

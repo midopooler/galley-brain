@@ -42,6 +42,7 @@ Where the values come from: the Ditto Portal → your database → **Connect →
 Runs as written with `@dittolive/ditto@5.2.0` (our Raspberry Pi brain and Mac peers use exactly these calls).
 
 ```ts
+import path from 'node:path'
 import { Authenticator, Ditto, DittoConfig, Logger, init } from '@dittolive/ditto'
 
 type Note = { _id: string; body: string; author: string; createdAt: number } // `type`, not `interface` (see dql-and-data.md)
@@ -53,7 +54,9 @@ const ditto = await Ditto.open(new DittoConfig({
   databaseID: process.env.NOTES_DITTO_DATABASE_ID!,
   connect: { mode: 'server', url: process.env.NOTES_DITTO_SERVER_URL! },
   // or: connect: { mode: 'smallPeersOnly', privateKey: sharedKey }  (+ ditto.setOfflineOnlyLicenseToken(token))
-  persistenceDirectory: './ditto-data/peer-a',   // one directory per peer: two peers on one machine need two
+  // ABSOLUTE path: a relative one resolves under Ditto's own root, not the working directory (see below).
+  // One directory per peer: two peers on one machine need two.
+  persistenceDirectory: path.resolve('ditto-data', 'peer-a'),
 }))
 
 // Server mode: the handler performs the login, and must exist before sync.start().
@@ -86,6 +89,7 @@ export async function addNote(body: string) {
 ```
 
 Notes:
+- **`persistenceDirectory`:** a relative path is resolved under `Ditto.DEFAULT_ROOT_DIRECTORY` (macOS `~/Library/Application Support/ditto`, Linux `~/.local/share/ditto`, Windows `~/AppData/Roaming/ditto`), not the current directory. Leaving it out uses `ditto-<databaseID>` in that root. `ditto.absolutePersistenceDirectory` shows the real path. Opening a directory that another running instance holds throws a `DittoError` with code `persistenceDirectoryLocked`, so one-shot CLI commands can't share a folder with a running peer [§16b].
 - `new DittoConfig(id, connect, persistenceDirectory?)` also exists; the options object is clearer. `systemParameters` can go in the config (5.2+) so they apply before startup [§4].
 - Node prints a cosmetic *"some trace filter directives would enable traces that are disabled statically"* warning at startup; ignore it [§16a].
 - On macOS, keep Node peers on LAN and AWDL (Bluetooth off) unless the process's parent app has a Bluetooth usage description; otherwise macOS kills the process (see presence-and-transports.md).
