@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
@@ -39,6 +43,19 @@ import dev.galleybrain.crew.data.Question
 import dev.galleybrain.crew.data.bestAnswer
 import dev.galleybrain.crew.ditto.MeshRepository
 import kotlinx.coroutines.launch
+
+/**
+ * One-tap questions for moments when typing is too slow. Each maps to a crew-manual section the brain retrieves
+ * first (checked against manuals/). Keep in sync with QuickQuestion.all in the iOS AskView.swift.
+ */
+private val QUICK_QUESTIONS = listOf(
+    "Nut allergy procedure" to "A passenger is having a reaction to nuts. What is the nut allergy procedure?",
+    "Anaphylaxis" to "A passenger is having a severe allergic reaction. What do I do?",
+    "AED location" to "Where is the AED?",
+    "Oxygen bottles" to "Where are the portable oxygen bottles?",
+    "Power bank smoking" to "A passenger's power bank is smoking. What do I do?",
+    "Severe turbulence" to "What do I do in severe turbulence?",
+)
 
 @Composable
 fun AskScreen(mesh: MeshRepository) {
@@ -82,6 +99,21 @@ fun AskScreen(mesh: MeshRepository) {
             }
             items(questions, key = { it._id }) { q ->
                 QuestionCard(q, bestAnswer(answers[q._id].orEmpty()), latency[q._id])
+            }
+        }
+        // Tapping a chip asks straight away, tagged with the seat typed next to the question box (if any).
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 6.dp),
+        ) {
+            items(QUICK_QUESTIONS, key = { it.first }) { (label, question) ->
+                AssistChip(
+                    onClick = { scope.launch { mesh.askQuestion(question, seat, profile.zone) } },
+                    label = { Text(label, style = MaterialTheme.typography.titleSmall) },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.heightIn(min = 44.dp),
+                )
             }
         }
         Row(

@@ -21,6 +21,25 @@ struct AskView: View {
                 }
                 .padding(16)
             }
+            // Tapping a chip asks straight away, tagged with the seat typed next to the question box (if any).
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(QuickQuestion.all, id: \.label) { quick in
+                        Button(quick.label) {
+                            let s = seat
+                            Task { await store.askQuestion(text: quick.question, seat: s) }
+                        }
+                        .font(.headline)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(Theme.mint)
+                        .controlSize(.large)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+            }
+            .background(Theme.card)
             HStack(spacing: 8) {
                 TextField("Seat", text: $seat).frame(width: 64).textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.characters)
@@ -39,6 +58,22 @@ struct AskView: View {
         .background(Theme.navy)
         .navigationTitle("Ask")
     }
+}
+
+/// One-tap questions for moments when typing is too slow. Each maps to a crew-manual section the brain retrieves
+/// first (checked against manuals/). Keep in sync with QUICK_QUESTIONS in the Android AskScreen.kt.
+private struct QuickQuestion {
+    let label: String
+    let question: String
+
+    static let all = [
+        QuickQuestion(label: "Nut allergy procedure", question: "A passenger is having a reaction to nuts. What is the nut allergy procedure?"),
+        QuickQuestion(label: "Anaphylaxis", question: "A passenger is having a severe allergic reaction. What do I do?"),
+        QuickQuestion(label: "AED location", question: "Where is the AED?"),
+        QuickQuestion(label: "Oxygen bottles", question: "Where are the portable oxygen bottles?"),
+        QuickQuestion(label: "Power bank smoking", question: "A passenger's power bank is smoking. What do I do?"),
+        QuickQuestion(label: "Severe turbulence", question: "What do I do in severe turbulence?"),
+    ]
 }
 
 /// The "queued until the brain is in range" state is a feature of the demo (docs/plan.md §4).
